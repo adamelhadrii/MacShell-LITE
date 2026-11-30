@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MacShell Glass installer. Safe to run repeatedly.
+# MacShell-LITE installer. Safe to run repeatedly.
 #
 #   ./install.sh               link the configs (existing ones are backed up); changes nothing that is running
 #   ./install.sh --activate    also make Hyprland load this shell instead of MacShell (Quickshell)

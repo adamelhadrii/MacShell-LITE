@@ -98,7 +98,7 @@ static int paint(cairo_t *cr, int h) {
         cairo_restore(cr);
     }
     y += 118 + 20;
-    y += para(cr, "MacShell", x, y, cw, 24, 700, 1.0, 1) + 3;
+    y += para(cr, "MacShell-LITE", x, y, cw, 24, 700, 1.0, 1) + 3;
     y += para(cr, get("sub"), x, y, cw, 12, 400, 0.38, 1) + 22;
     for (i = 0; i < G_N_ELEMENTS(rows); i++) {
         const char *v = get(rows[i].key), *label = rows[i].label ? rows[i].label : get("osname");
@@ -123,7 +123,7 @@ static int paint(cairo_t *cr, int h) {
     site_y = y;
     g_snprintf(buf, sizeof buf, "%s Website", *get("osname") ? get("osname") : "Linux");
     y += para(cr, buf, x, y, cw, 11, 400, 0.55, 1) + 10;
-    y += para(cr, "Linux\xc2\xae is a registered trademark of Linus Torvalds.\nMacShell Light", x, y, cw, 10, 400, 0.38, 1);
+    y += para(cr, "Linux\xc2\xae is a registered trademark of Linus Torvalds.\nMacShell-LITE", x, y, cw, 10, 400, 0.38, 1);
     return y + 26;
 }
 

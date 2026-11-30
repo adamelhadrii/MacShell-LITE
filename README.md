@@ -1,4 +1,4 @@
-# MacShell Light
+# MacShell-LITE
 
 A lightweight take on [MacShell](https://github.com/0-ss/MacShell) for Hyprland, without Quickshell.
 Waybar draws the menu bar. One small C program, `glassd`, does everything else.
@@ -14,7 +14,7 @@ Waybar draws the menu bar. One small C program, `glassd`, does everything else.
 
 Measured on one laptop (Intel UHD, two screens). MacShell was measured the same day with a still wallpaper and three widgets.
 
-| | MacShell Light | MacShell |
+| | MacShell-LITE | MacShell |
 |---|---|---|
 | RSS | about 152 MB | about 640 MB |
 | PSS | about 72 MB | about 570 MB |
@@ -27,8 +27,8 @@ Compositor memory is not included in either column.
 Arch Linux, Hyprland 0.57 or newer with a Lua config (`~/.config/hypr/hyprland.lua`).
 
 ```
-git clone https://github.com/adamelhadrii/macshell-glass.git
-cd macshell-glass
+git clone https://github.com/adamelhadrii/MacShell-LITE.git
+cd MacShell-LITE
 ./setup.sh          # install packages, build, switch, reboot
 ./setup.sh check    # after the reboot: memory report and screenshot
 ./setup.sh undo     # switch back

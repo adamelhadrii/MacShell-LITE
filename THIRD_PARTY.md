@@ -4,7 +4,7 @@
 
 https://github.com/0-ss/MacShell
 
-MacShell Light imitates MacShell's design and reuses some of its names, colours and layout values.
+MacShell-LITE imitates MacShell's design and reuses some of its names, colours and layout values.
 
 ```
 MIT License

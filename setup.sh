@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MacShell Glass: one script for the whole switch.
+# MacShell-LITE: one script for the whole switch.
 #
 #   ./setup.sh          install packages, copy the configs, switch from MacShell, offer to reboot
 #   ./setup.sh check    after the reboot: RAM report and a screenshot
@@ -67,7 +67,7 @@ setup() {
 }
 
 check() {
-    local report="$HOME/macshell-glass-ram.txt" shot="$HOME/macshell-glass.png" status=0
+    local report="$HOME/macshell-lite-ram.txt" shot="$HOME/macshell-lite.png" status=0
     [[ -x $ROOT/verify-ram.sh ]] || die "run ./setup.sh first"
 
     "$ROOT/verify-ram.sh" | tee "$report" || status=$?
