@@ -1,95 +1,201 @@
-// MacShell Glass menu bar. Native modules only: no scripts, no polling subprocesses.
+// Menu bar matched to MacShell. Native modules only: no scripts, no polling.
 {
     "layer": "top",
     "position": "top",
-    "height": 40,
-    "margin-top": 4,
-    "margin-left": 10,
-    "margin-right": 10,
-    "spacing": 2,
-
-    "modules-left": ["custom/apple", "hyprland/workspaces", "hyprland/window"],
-    "modules-right": ["tray", "network", "bluetooth", "wireplumber", "battery", "clock", "custom/controlcenter"],
-
-    "custom/apple": {
-        "format": "",
-        "tooltip": false,
-        "on-click": "fuzzel"
+    "height": 20,
+    "spacing": 0,
+    "modules-left": [
+        "custom/logo",
+        "hyprland/window",
+        "custom/file",
+        "custom/edit",
+        "custom/view",
+        "custom/window",
+        "custom/help"
+    ],
+    "modules-center": [
+        "hyprland/workspaces"
+    ],
+    "modules-right": [
+        "group/tray",
+        "bluetooth",
+        "wireplumber",
+        "battery",
+        "custom/bell",
+        "network",
+        "custom/search",
+        "custom/controlcenter",
+        "clock"
+    ],
+    "hyprland/window": {
+        "format": "{class}",
+        "separate-outputs": true,
+        "rewrite": {
+            "^$": "Desktop",
+            "org\\.gnome\\.Nautilus": "Files",
+            "chromium": "Chromium",
+            "discord": "Discord",
+            "spotify": "Spotify",
+            "glassd": "System",
+            "([a-z0-9_-]+\\.)+([A-Za-z0-9_-]+)": "$2"
+        }
     },
-
     "hyprland/workspaces": {
-        "format": "",
+        "format": "{id}",
         "all-outputs": true,
         "sort-by": "number",
         "on-scroll-up": "",
         "on-scroll-down": ""
     },
-
-    "hyprland/window": {
-        "format": "{title}",
-        "max-length": 52,
-        "separate-outputs": true,
-        "rewrite": {
-            "(.*) - Chromium": "$1",
-            "(.*) - Google Chrome": "$1"
-        }
+    "group/tray": {
+        "orientation": "inherit",
+        "drawer": {
+            "transition-duration": 220,
+            "transition-left-to-right": false
+        },
+        "modules": [
+            "custom/chevron",
+            "tray"
+        ]
     },
-
+    "custom/chevron": {
+        "format": " ",
+        "tooltip": false
+    },
     "tray": {
-        "icon-size": 15,
-        "spacing": 10
+        "icon-size": 13,
+        "spacing": 8
     },
-
-    "network": {
-        "format-wifi": "",
-        "format-ethernet": "",
-        "format-linked": "",
-        "format-disconnected": "",
-        "format-disabled": "",
-        "tooltip-format-wifi": "{essid}  {signalStrength}%",
-        "tooltip-format-ethernet": "{ifname}  {ipaddr}",
-        "tooltip-format-disconnected": "Not connected",
-        "on-click": "kitty --class nmtui -e nmtui"
-    },
-
     "bluetooth": {
-        "format": "",
-        "format-connected": " {num_connections}",
-        "format-disabled": "",
-        "format-off": "",
+        "format": " ",
+        "format-disabled": " ",
+        "format-off": " ",
         "format-no-controller": "",
         "tooltip-format": "{controller_alias}",
         "tooltip-format-connected": "{device_enumerate}",
-        "on-click": "kitty --class bluetoothctl -e bluetoothctl"
+        "on-click": "glassd bluetooth"
     },
-
     "wireplumber": {
-        "format": "{icon}",
-        "format-muted": "",
-        "format-icons": ["", "", ""],
+        "format": " ",
+        "format-muted": " ",
         "tooltip-format": "{volume}%  {node_name}",
         "scroll-step": 5,
-        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+        "on-click": "glassd cc"
     },
-
     "battery": {
-        "states": { "warning": 25, "critical": 10 },
-        "format": "{icon}  {capacity}%",
-        "format-charging": "  {capacity}%",
-        "format-plugged": "  {capacity}%",
-        "format-icons": ["", "", "", "", ""],
-        "tooltip-format": "{timeTo}"
+        "format": "{capacity}%",
+        "format-time": "{H} h {M} min",
+        "tooltip-format": "{timeTo}",
+        "states": {
+            "b10": 10,
+            "b20": 20,
+            "b30": 30,
+            "b40": 40,
+            "b50": 50,
+            "b60": 60,
+            "b70": 70,
+            "b80": 80,
+            "b90": 90,
+            "b100": 100
+        }
     },
-
+    "custom/bell": {
+        "format": " ",
+        "tooltip": false,
+        "on-click": "glassd cc",
+        "on-click-right": "glassd dnd"
+    },
+    "network": {
+        "format-wifi": " ",
+        "format-ethernet": " ",
+        "format-linked": " ",
+        "format-disconnected": " ",
+        "format-disabled": " ",
+        "tooltip-format-wifi": "{essid}  {signalStrength}%",
+        "tooltip-format-ethernet": "{ifname}  {ipaddr}",
+        "on-click": "glassd wifi"
+    },
+    "custom/search": {
+        "format": " ",
+        "tooltip": false,
+        "on-click": "glassd spotlight"
+    },
+    "custom/controlcenter": {
+        "format": " ",
+        "tooltip": false,
+        "on-click": "glassd cc"
+    },
     "clock": {
-        "format": "{:%a %e %b   %H:%M}",
+        "format": "{:%a %e %b  %H:%M}",
         "tooltip-format": "<tt>{calendar}</tt>"
     },
-
-    "custom/controlcenter": {
-        "format": "",
+    "custom/logo": {
+        "format": " ",
         "tooltip": false,
-        "on-click": "swaync-client -t -sw",
-        "on-click-right": "swaync-client -d -sw"
+        "menu": "on-click",
+        "menu-file": "~/.config/waybar/menus/logo.xml",
+        "menu-actions": {
+            "about": "glassd about",
+            "apps": "glassd spotlight",
+            "lock": "~/.config/macshell/hypr/shell.sh lock",
+            "sleep": "systemctl suspend",
+            "restart": "systemctl reboot",
+            "off": "systemctl poweroff",
+            "settings": "glassd settings"
+        }
+    },
+    "custom/file": {
+        "format": "File",
+        "tooltip": false,
+        "menu": "on-click",
+        "menu-file": "~/.config/waybar/menus/file.xml",
+        "menu-actions": {
+            "term": "kitty",
+            "files": "nautilus --new-window",
+            "close": "hyprctl dispatch 'hl.dsp.window.close()'"
+        }
+    },
+    "custom/edit": {
+        "format": "Edit",
+        "tooltip": false,
+        "menu": "on-click",
+        "menu-file": "~/.config/waybar/menus/edit.xml",
+        "menu-actions": {
+            "undo": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"Z\" })'",
+            "cut": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"X\" })'",
+            "copy": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"C\" })'",
+            "paste": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"V\" })'",
+            "all": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"A\" })'"
+        }
+    },
+    "custom/view": {
+        "format": "View",
+        "tooltip": false,
+        "menu": "on-click",
+        "menu-file": "~/.config/waybar/menus/view.xml",
+        "menu-actions": {
+            "full": "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"fullscreen\", action = \"toggle\" })'",
+            "float": "hyprctl dispatch 'hl.dsp.window.float({ action = \"toggle\" })'"
+        }
+    },
+    "custom/window": {
+        "format": "Window",
+        "tooltip": false,
+        "menu": "on-click",
+        "menu-file": "~/.config/waybar/menus/window.xml",
+        "menu-actions": {
+            "split": "hyprctl dispatch 'hl.dsp.layout(\"togglesplit\")'",
+            "prev": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+            "next": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'"
+        }
+    },
+    "custom/help": {
+        "format": "Help",
+        "tooltip": false,
+        "menu": "on-click",
+        "menu-file": "~/.config/waybar/menus/help.xml",
+        "menu-actions": {
+            "wiki": "xdg-open https://wiki.hypr.land"
+        }
     }
 }

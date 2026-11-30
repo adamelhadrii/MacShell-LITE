@@ -8,7 +8,7 @@ set -euo pipefail
 
 SRC="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT="$HOME/.config/macshell"
-PARTS=(hypr waybar nwg-dock-hyprland swaync fuzzel hyprlock install.sh verify-ram.sh)
+PARTS=(hypr waybar glassd hyprlock install.sh verify-ram.sh)
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -54,8 +54,8 @@ setup() {
     fi
 
     say ""
-    say "Switching turns off these MacShell features: desktop icons, widgets, video wallpaper,"
-    say "wallpaper picker, clipboard and emoji search, Settings, Alt+Tab switcher, Print screenshot."
+    say "Switching turns off MacShell and these of its features: desktop icons, video wallpaper,"
+    say "wallpaper picker, clipboard and emoji search, Alt+Tab switcher, minimise animation."
     if ! ask "Switch from MacShell now?"; then
         say "Packages and configs are in place. Nothing was switched."
         return
@@ -84,7 +84,7 @@ check() {
     say "Screenshot: $shot"
     say ""
     say "Still to try by hand:"
-    say "  Super+Space   launcher"
+    say "  Super+Space   app grid"
     say "  Super+L       lock, then unlock with your password"
     say "  Close the lid, reopen it, and make sure it is locked"
 }

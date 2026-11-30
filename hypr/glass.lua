@@ -1,31 +1,30 @@
--- MacShell Glass: compositor-side Liquid Glass.
--- All blur and vibrancy happens here on the GPU; the GTK stylesheets only tint and rim-light.
--- ignore_alpha 0.2 sits between the glass fills (alpha >= 0.36) and the drop shadows
--- (alpha <= 0.18), so surfaces are blurred and their shadows are not.
+-- Compositor-side liquid glass: Hyprland's acrylic blur gives a curved lens edge with real refraction on the GPU.
 hl.config({
     decoration = {
         blur = {
             enabled            = true,
-            size               = 8,
+            variant            = 8,     -- acrylic
+            size               = 6,
             passes             = 3,
+            acrylic            = { refraction = 26, bulb = 24, clarity = 0.12, aberration = 0.03 },
             new_optimizations  = true,
-            xray               = false,
             noise              = 0.012,
             contrast           = 1.05,
-            brightness         = 0.95,
-            vibrancy           = 0.35,
-            vibrancy_darkness  = 0.2,
+            brightness         = 1.0,
+            vibrancy           = 0.55,
+            vibrancy_darkness  = 0.3,
             popups             = true,
-            popups_ignorealpha = 0.2,
+            popups_ignorealpha = 0.1,
         },
     },
 })
 
-for _, ns in ipairs({ "waybar", "nwg-dock", "swaync-control-center", "swaync-notification-window", "launcher" }) do
+for _, ns in ipairs({ "waybar", "glassd-dock", "glassd-widgets", "glassd-panel", "glassd-popup", "glassd-spot" }) do
     hl.layer_rule({
         name         = "glass-" .. ns,
         match        = { namespace = "^" .. ns .. "$" },
         blur         = true,
-        ignore_alpha = 0.2,
+        ignore_alpha = 0.05,
+        no_anim      = ns == "glassd-dock" or nil,
     })
 end

@@ -1,0 +1,171 @@
+/* Shared drawing, layer-shell windows and Hyprland IPC. */
+#include "common.h"
+#include <gio/gunixsocketaddress.h>
+
+void rrect(cairo_t *cr, double x, double y, double w, double h, double r) {
+    if (r > h / 2) r = h / 2;
+    if (r > w / 2) r = w / 2;
+    cairo_new_sub_path(cr);
+    cairo_arc(cr, x + w - r, y + r, r, -G_PI / 2, 0);
+    cairo_arc(cr, x + w - r, y + h - r, r, 0, G_PI / 2);
+    cairo_arc(cr, x + r, y + h - r, r, G_PI / 2, G_PI);
+    cairo_arc(cr, x + r, y + r, r, G_PI, 3 * G_PI / 2);
+    cairo_close_path(cr);
+}
+
+/* Liquid glass: nearly clear fill, a diagonal sheen, a soft inner glow that reads as thickness, and a rim
+ * lit from the top left and again at the bottom right. Blur and edge refraction are the compositor's. */
+void glass(cairo_t *cr, double x, double y, double w, double h, double r, double tint) {
+    cairo_pattern_t *p;
+    int i;
+    cairo_save(cr);
+    rrect(cr, x, y, w, h, r);
+    cairo_set_source_rgba(cr, 0.10, 0.15, 0.25, CLAMP(tint * 0.86 * cfg_num("glass.tint", 1.0), 0.07, 0.92));
+    cairo_fill_preserve(cr);
+    p = cairo_pattern_create_linear(x, y, x + MIN(w, h * 2), y + h);
+    cairo_pattern_add_color_stop_rgba(p, 0.00, 1, 1, 1, 0.13);
+    cairo_pattern_add_color_stop_rgba(p, 0.32, 1, 1, 1, 0.025);
+    cairo_pattern_add_color_stop_rgba(p, 0.68, 1, 1, 1, 0.00);
+    cairo_pattern_add_color_stop_rgba(p, 1.00, 1, 1, 1, 0.08);
+    cairo_set_source(cr, p);
+    cairo_fill_preserve(cr);
+    cairo_pattern_destroy(p);
+
+    cairo_clip(cr);                                   /* inner glow stays inside the slab */
+    for (i = 6; i >= 1; i--) {
+        rrect(cr, x, y, w, h, r);
+        cairo_set_source_rgba(cr, 0.90, 0.96, 1, 0.017);
+        cairo_set_line_width(cr, i * 2.2);
+        cairo_stroke(cr);
+    }
+    cairo_restore(cr);
+
+    rrect(cr, x + 0.6, y + 0.6, w - 1.2, h - 1.2, r - 0.6);
+    p = cairo_pattern_create_linear(x, y, x + MIN(w, h * 3), y + h);
+    cairo_pattern_add_color_stop_rgba(p, 0.00, 1, 1, 1, 0.72);
+    cairo_pattern_add_color_stop_rgba(p, 0.22, 0.92, 0.97, 1, 0.24);
+    cairo_pattern_add_color_stop_rgba(p, 0.52, 0.85, 0.92, 1, 0.08);
+    cairo_pattern_add_color_stop_rgba(p, 0.82, 0.92, 0.97, 1, 0.24);
+    cairo_pattern_add_color_stop_rgba(p, 1.00, 1, 1, 1, 0.55);
+    cairo_set_source(cr, p);
+    cairo_set_line_width(cr, 1.2);
+    cairo_stroke(cr);
+    cairo_pattern_destroy(p);
+}
+
+/* y is the top of the line; align: 0 left, 1 centred on x, 2 right edge at x */
+void text(cairo_t *cr, const char *s, double x, double y, double size, int weight, double alpha, double maxw, int align) {
+    PangoLayout *l = pango_cairo_create_layout(cr);
+    PangoFontDescription *f = pango_font_description_from_string(UI_FONT);
+    int tw, th;
+    pango_font_description_set_absolute_size(f, size * PANGO_SCALE);
+    pango_font_description_set_weight(f, weight);
+    pango_layout_set_font_description(l, f);
+    pango_layout_set_text(l, s ? s : "", -1);
+    if (maxw > 0) {
+        pango_layout_set_width(l, maxw * PANGO_SCALE);
+        pango_layout_set_ellipsize(l, PANGO_ELLIPSIZE_END);
+        pango_layout_set_single_paragraph_mode(l, TRUE);
+    }
+    pango_layout_get_pixel_size(l, &tw, &th);
+    if (align == 1) x -= (maxw > 0 ? maxw : tw) / 2.0;
+    if (align == 2) x -= (maxw > 0 ? maxw : tw);
+    if (maxw > 0 && align == 1) pango_layout_set_alignment(l, PANGO_ALIGN_CENTER);
+    cairo_set_source_rgba(cr, 0, 0, 0, 0.30 * alpha);
+    cairo_move_to(cr, x, y + 1);
+    pango_cairo_show_layout(cr, l);
+    cairo_set_source_rgba(cr, 1, 1, 1, alpha);
+    cairo_move_to(cr, x, y);
+    pango_cairo_show_layout(cr, l);
+    pango_font_description_free(f);
+    g_object_unref(l);
+}
+
+static gboolean clear_bg(GtkWidget *w, cairo_t *cr, gpointer d) {
+    (void)w; (void)d;
+    cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
+    cairo_set_source_rgba(cr, 0, 0, 0, 0);
+    cairo_paint(cr);
+    cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
+    return FALSE;
+}
+
+GtkWidget *layer_window(const char *ns, GdkMonitor *mon, GtkLayerShellLayer layer) {
+    GtkWidget *w = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    GdkVisual *v = gdk_screen_get_rgba_visual(gdk_screen_get_default());
+    if (v) gtk_widget_set_visual(w, v);
+    gtk_widget_set_app_paintable(w, TRUE);
+    g_signal_connect(w, "draw", G_CALLBACK(clear_bg), NULL);
+    gtk_layer_init_for_window(GTK_WINDOW(w));
+    gtk_layer_set_namespace(GTK_WINDOW(w), ns);
+    gtk_layer_set_layer(GTK_WINDOW(w), layer);
+    if (mon) gtk_layer_set_monitor(GTK_WINDOW(w), mon);
+    return w;
+}
+
+void input_rect(GtkWidget *win, int x, int y, int w, int h) {
+    cairo_rectangle_int_t r = { x, y, w, h };
+    cairo_region_t *reg = cairo_region_create_rectangle(&r);
+    gtk_widget_input_shape_combine_region(win, reg);
+    cairo_region_destroy(reg);
+}
+
+char *hypr(const char *request) {
+    const char *sig = g_getenv("HYPRLAND_INSTANCE_SIGNATURE");
+    char *path, buf[4096];
+    GString *out;
+    GSocketClient *client;
+    GSocketAddress *addr;
+    GSocketConnection *conn;
+    gssize n;
+    if (!sig) return NULL;
+    path = g_strdup_printf("%s/hypr/%s/.socket.sock", g_get_user_runtime_dir(), sig);
+    client = g_socket_client_new();
+    addr = g_unix_socket_address_new(path);
+    conn = g_socket_client_connect(client, G_SOCKET_CONNECTABLE(addr), NULL, NULL);
+    g_object_unref(addr);
+    g_object_unref(client);
+    g_free(path);
+    if (!conn) return NULL;
+    g_output_stream_write_all(g_io_stream_get_output_stream(G_IO_STREAM(conn)), request, strlen(request), NULL, NULL, NULL);
+    out = g_string_new(NULL);
+    while ((n = g_input_stream_read(g_io_stream_get_input_stream(G_IO_STREAM(conn)), buf, sizeof buf, NULL, NULL)) > 0)
+        g_string_append_len(out, buf, n);
+    g_object_unref(conn);
+    return g_string_free(out, FALSE);
+}
+
+JsonNode *hypr_json(const char *request) {
+    char *s = hypr(request);
+    JsonNode *n = s ? json_from_string(s, NULL) : NULL;
+    g_free(s);
+    return n;
+}
+
+void hypr_dispatch(const char *lua) {
+    char *req = g_strdup_printf("dispatch %s", lua);
+    g_free(hypr(req));
+    g_free(req);
+}
+
+void run(const char *cmd) {
+    const char *argv[] = { "/bin/sh", "-c", cmd, NULL };
+    g_spawn_async(NULL, (char **)argv, NULL, G_SPAWN_DEFAULT, NULL, NULL, NULL, NULL);
+}
+
+char *run_out(const char *cmd) {
+    const char *argv[] = { "/bin/sh", "-c", cmd, NULL };
+    char *out = NULL;
+    if (!g_spawn_sync(NULL, (char **)argv, NULL, G_SPAWN_STDERR_TO_DEV_NULL, NULL, NULL, &out, NULL, NULL, NULL))
+        return g_strdup("");
+    return g_strstrip(out);
+}
+
+JsonNode *load_json(const char *rel) {
+    char *path = g_build_filename(g_get_home_dir(), rel, NULL), *data = NULL;
+    JsonNode *n = NULL;
+    if (g_file_get_contents(path, &data, NULL, NULL)) n = json_from_string(data, NULL);
+    g_free(data);
+    g_free(path);
+    return n;
+}

@@ -4,11 +4,11 @@
 BUDGET_MB="${MACSHELL_BUDGET_MB:-90}"
 
 # kernel process names are cut to 15 characters
-RESIDENT=(waybar nwg-dock-hyprla swaync)
-ON_DEMAND=(fuzzel hyprlock)
+RESIDENT=(waybar glassd)
+ON_DEMAND=(hyprlock)
 HELPERS=(awww-daemon hypridle)
 
-declare -A LABEL=([nwg-dock-hyprla]=nwg-dock-hyprland)
+declare -A LABEL=()
 rss_total=0 pss_total=0 swap_total=0 down=0
 
 field() { awk -v k="$1:" '$1 == k { print $2; found = 1 } END { if (!found) print 0 }' "$2" 2>/dev/null || echo 0; }

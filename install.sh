@@ -15,10 +15,9 @@ MARK="macshell-glass"
 LUA="$CFG/hypr/hyprland.lua"
 LUA_LINE="dofile(os.getenv(\"HOME\") .. \"/.config/macshell/hypr/init.lua\") -- $MARK"
 
-REQUIRED=(hyprland waybar nwg-dock-hyprland swaync fuzzel hyprlock hypridle
-          inter-font ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols
-          wireplumber networkmanager bluez-utils brightnessctl
-          grim slurp wl-clipboard libnotify awww kitty)
+REQUIRED=(hyprland waybar hyprlock hypridle gtk3 gtk-layer-shell json-glib gcc make pkgconf
+          inter-font ttf-nerd-fonts-symbols wireplumber networkmanager bluez-utils brightnessctl
+          grim slurp wl-clipboard libnotify awww kitty playerctl hyprsunset)
 
 say()  { printf '%s\n' "$*"; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -52,19 +51,6 @@ link() {  # link SOURCE DEST
     say "  link  ${dst/#"$HOME"/\~}"
 }
 
-seed_dock_pins() {
-    local file="${XDG_CACHE_HOME:-$HOME/.cache}/nwg-dock-pinned" app dir
-    if [[ -e $file ]]; then say "  keeping your existing dock pins"; return; fi
-    mkdir -p "$(dirname -- "$file")"
-    : > "$file"
-    for app in org.gnome.Nautilus chromium kitty discord spotify com.anthropic.Claude; do
-        for dir in "$HOME/.local/share/applications" /usr/share/applications; do
-            if [[ -f $dir/$app.desktop ]]; then printf '%s\n' "$app" >> "$file"; break; fi
-        done
-    done
-    say "  pinned to dock: $(tr '\n' ' ' < "$file")"
-}
-
 verify_hypr() {
     command -v Hyprland >/dev/null || return 0
     Hyprland --verify-config -c "$1" 2>&1 | grep -q '^config ok$'
@@ -88,6 +74,7 @@ activate() {
         die "Hyprland rejected the edited config; hyprland.lua was restored unchanged"
     fi
     rm -f -- "$LUA.tmp-$MARK"
+    systemctl --user mask swaync.service >/dev/null 2>&1 || true
     say "Activated. Log out and back in to switch shells."
 }
 
@@ -112,12 +99,20 @@ if [[ $ACTION == --deactivate ]]; then deactivate; exit 0; fi
 
 say "Linking configs"
 link "$ROOT/waybar"                 "$CFG/waybar"
-link "$ROOT/swaync"                 "$CFG/swaync"
-link "$ROOT/fuzzel"                 "$CFG/fuzzel"
-link "$ROOT/nwg-dock-hyprland"      "$CFG/nwg-dock-hyprland"
 link "$ROOT/hyprlock/hyprlock.conf" "$CFG/hypr/hyprlock.conf"
 chmod +x "$ROOT/hypr/shell.sh" "$ROOT/verify-ram.sh"
-seed_dock_pins
+
+if [[ -z $(missing_packages) ]]; then
+    say "Building glassd"
+    make -s -C "$ROOT/glassd" install || die "glassd did not build"
+fi
+# MacShell's rounded font, copied from your own MacShell if it is installed
+FONTS="$CFG/quickshell/MacShell/assets/fonts"
+if [[ -d $FONTS ]]; then
+    mkdir -p "$HOME/.local/share/fonts/open-runde"
+    cp -u "$FONTS"/*.otf "$HOME/.local/share/fonts/open-runde/"
+    fc-cache "$HOME/.local/share/fonts" >/dev/null 2>&1 || true
+fi
 
 if [[ $ACTION == --activate ]]; then activate; fi
 

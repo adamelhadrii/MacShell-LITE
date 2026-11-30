@@ -1,0 +1,1 @@
+<interface><object class="GtkMenu" id="menu"><child><object class="GtkMenuItem" id="wiki"><property name="label">Hyprland Wiki</property></object></child></object></interface>
