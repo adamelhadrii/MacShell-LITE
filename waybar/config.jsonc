@@ -1,0 +1,95 @@
+// MacShell Glass menu bar. Native modules only: no scripts, no polling subprocesses.
+{
+    "layer": "top",
+    "position": "top",
+    "height": 40,
+    "margin-top": 4,
+    "margin-left": 10,
+    "margin-right": 10,
+    "spacing": 2,
+
+    "modules-left": ["custom/apple", "hyprland/workspaces", "hyprland/window"],
+    "modules-right": ["tray", "network", "bluetooth", "wireplumber", "battery", "clock", "custom/controlcenter"],
+
+    "custom/apple": {
+        "format": "",
+        "tooltip": false,
+        "on-click": "fuzzel"
+    },
+
+    "hyprland/workspaces": {
+        "format": "",
+        "all-outputs": true,
+        "sort-by": "number",
+        "on-scroll-up": "",
+        "on-scroll-down": ""
+    },
+
+    "hyprland/window": {
+        "format": "{title}",
+        "max-length": 52,
+        "separate-outputs": true,
+        "rewrite": {
+            "(.*) - Chromium": "$1",
+            "(.*) - Google Chrome": "$1"
+        }
+    },
+
+    "tray": {
+        "icon-size": 15,
+        "spacing": 10
+    },
+
+    "network": {
+        "format-wifi": "",
+        "format-ethernet": "",
+        "format-linked": "",
+        "format-disconnected": "",
+        "format-disabled": "",
+        "tooltip-format-wifi": "{essid}  {signalStrength}%",
+        "tooltip-format-ethernet": "{ifname}  {ipaddr}",
+        "tooltip-format-disconnected": "Not connected",
+        "on-click": "kitty --class nmtui -e nmtui"
+    },
+
+    "bluetooth": {
+        "format": "",
+        "format-connected": " {num_connections}",
+        "format-disabled": "",
+        "format-off": "",
+        "format-no-controller": "",
+        "tooltip-format": "{controller_alias}",
+        "tooltip-format-connected": "{device_enumerate}",
+        "on-click": "kitty --class bluetoothctl -e bluetoothctl"
+    },
+
+    "wireplumber": {
+        "format": "{icon}",
+        "format-muted": "",
+        "format-icons": ["", "", ""],
+        "tooltip-format": "{volume}%  {node_name}",
+        "scroll-step": 5,
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    },
+
+    "battery": {
+        "states": { "warning": 25, "critical": 10 },
+        "format": "{icon}  {capacity}%",
+        "format-charging": "  {capacity}%",
+        "format-plugged": "  {capacity}%",
+        "format-icons": ["", "", "", "", ""],
+        "tooltip-format": "{timeTo}"
+    },
+
+    "clock": {
+        "format": "{:%a %e %b   %H:%M}",
+        "tooltip-format": "<tt>{calendar}</tt>"
+    },
+
+    "custom/controlcenter": {
+        "format": "",
+        "tooltip": false,
+        "on-click": "swaync-client -t -sw",
+        "on-click-right": "swaync-client -d -sw"
+    }
+}
