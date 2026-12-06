@@ -364,9 +364,7 @@ static gboolean tick(GtkWidget *w, GdkFrameClock *fc, gpointer u) {
         g_ptr_array_set_size(wins, 0);
         closing = 0;
         if (go) {
-            char *s = g_strdup_printf("hl.dsp.focus({ window = 'address:%s' })", go);
-            hypr_dispatch(s);
-            g_free(s);
+            hy_focus_window(go);
             g_free(go);
         }
         trim_later();
@@ -434,27 +432,21 @@ static gboolean rebuild(gpointer u) {
 }
 
 static void go_desk(gint64 id) {
-    char *s = g_strdup_printf("hl.dsp.focus({ workspace = %" G_GINT64_FORMAT " })", id);
-    hypr_dispatch(s);
+    char *s = g_strdup_printf("%" G_GINT64_FORMAT, id);
+    hy_focus_workspace(s);
     g_free(s);
     g_timeout_add(60, rebuild, NULL);
 }
 
 static void move_to_desk(Win *w, gint64 id) {
-    char *s = g_strdup_printf("hl.dsp.focus({ window = 'address:%s' })", w->addr);
-    hypr_dispatch(s);
-    g_free(s);
-    s = g_strdup_printf("hl.dsp.window.move({ workspace = %" G_GINT64_FORMAT ", follow = false })", id);
-    hypr_dispatch(s);
-    g_free(s);
+    hy_focus_window(w->addr);
+    hy_move_window_id(id, 0);
     g_timeout_add(60, rebuild, NULL);
 }
 
 static void close_window(Win *w) {
-    char *s = g_strdup_printf("hl.dsp.focus({ window = 'address:%s' })", w->addr);
-    hypr_dispatch(s);
-    hypr_dispatch("hl.dsp.window.close()");
-    g_free(s);
+    hy_focus_window(w->addr);
+    hy_close();
     g_timeout_add(250, rebuild, NULL);
 }
 

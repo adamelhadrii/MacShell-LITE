@@ -32,17 +32,36 @@ been measured the same way yet.
 
 ## Install
 
-Arch Linux, Hyprland 0.57 or newer with a Lua config (`~/.config/hypr/hyprland.lua`).
+Works on any Hyprland, with a Lua config (`hyprland.lua`) or the classic one
+(`hyprland.conf`). `setup.sh` installs what is missing with your package manager on:
+
+| Family | Package manager | For example |
+|---|---|---|
+| Arch | pacman | Arch, EndeavourOS, Manjaro, CachyOS, Garuda |
+| Fedora | dnf | Fedora 40+, Nobara (offers the `solopasha/hyprland` COPR for the Hyprland extras) |
+| Debian | apt | Debian 13+, Ubuntu 24.10+, Linux Mint, Pop!_OS |
+| openSUSE | zypper | Tumbleweed, Slowroll |
+| Void | xbps | Void Linux |
 
 ```
 git clone https://github.com/adamelhadrii/MacShell-LITE.git
 cd MacShell-LITE
-./setup.sh          # install packages, build, switch, reboot
-./setup.sh check    # after the reboot: memory report and screenshot
+./setup.sh          # install packages, build glassd, switch, log out
+./setup.sh check    # after logging back in: memory report and screenshot
 ./setup.sh undo     # switch back
 ```
 
-The scripts install into `~/.config/macshell` and edit `hyprland.lua` (a backup is kept).
+Log into Hyprland once before running it, so Hyprland has written its config. The scripts install into
+`~/.config/macshell` and add one line at the end of your Hyprland config (a backup is kept). On `hyprland.conf`
+the installer tests each keybind and rule with `Hyprland --verify-config` and keeps the spelling your version
+accepts, so nothing is written that your Hyprland would reject. After a Hyprland upgrade, run
+`~/.config/macshell/install.sh --activate` again to refresh them.
+
+Some extras need tools that not every distribution packages; without them that one feature stays off and
+`setup.sh` tells you which: wallpapers (awww or swww), clipboard history (cliphist), Night Shift (hyprsunset),
+colour picker (hyprpicker), Live Text (tesseract), screen recording (wf-recorder). The liquid-glass acrylic blur
+needs the Lua config; on `hyprland.conf` it is Hyprland's regular blur.
+
 If MacShell is installed, its dock pins, widget layout, input settings, font and About details are reused.
 Without it you start with an empty widget layout (add widgets in Settings > Widgets) and the system sans-serif font.
 
@@ -68,8 +87,8 @@ Without it you start with an empty widget layout (add widgets in Settings > Widg
 
 ## Status
 
-Run on one machine only. Not tested: joining a new password-protected Wi-Fi network, pairing a
-Bluetooth device, many individual Settings controls, and a fresh machine without MacShell.
+Use at your own risk. If something breaks on your setup, open an issue with your distribution and
+`Hyprland --version`.
 
 Missing compared with MacShell: wallpaper picker, minimise animation and desktop icons.
 

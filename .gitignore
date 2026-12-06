@@ -4,3 +4,6 @@ glassd.json
 backups/
 glassd/ext-idle-notify-v1-client.h
 glassd/ext-idle-notify-v1-protocol.c
+hypr/user.conf
+hypr/conf/init.conf
+hypr/conf/shell.conf

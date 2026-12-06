@@ -1,5 +1,5 @@
 #!/bin/sh
-# Usage: shell.sh start | stop | lock
+# Usage: shell.sh start | stop | restart | lock
 DIR="$HOME/.config/macshell"
 
 have()    { command -v "$1" >/dev/null 2>&1; }
@@ -21,7 +21,10 @@ case "${1:-}" in
             echo "MacShell (Quickshell) is still running. Run install.sh --activate, then log out and back in." >&2
             exit 1
         fi
-        have awww-daemon && ! running awww-daemon && spawn awww-daemon
+        # wallpaper daemon: awww, or swww (its old name) where only that is packaged
+        if have awww-daemon; then running awww-daemon || spawn awww-daemon
+        elif have swww-daemon; then running swww-daemon || spawn swww-daemon
+        fi
         if have hypridle; then
             pkill -u "$(id -u)" -x hypridle
             spawn hypridle -c "$DIR/hypr/hypridle.conf"
@@ -54,6 +57,18 @@ case "${1:-}" in
             spawn hypridle
         fi
         ;;
+    restart)
+        # from Settings: stop, then have Hyprland start the shell again so it outlives the caller
+        "$DIR/hypr/shell.sh" stop
+        # start skips anything still running, so wait (up to 5 s) until the old bar and glassd are gone
+        n=0
+        while { running waybar || running glassd; } && [ "$n" -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+        if [ "$(hyprctl dispatch 'hl.dsp.no_op()' 2>/dev/null)" = ok ]; then
+            hyprctl dispatch "hl.dsp.exec_cmd('$DIR/hypr/shell.sh start')" >/dev/null
+        else
+            hyprctl dispatch exec "$DIR/hypr/shell.sh start" >/dev/null
+        fi
+        ;;
     lock)
         running hyprlock && exit 0
         # a video wallpaper stops decoding while the lock screen hides it
@@ -63,7 +78,7 @@ case "${1:-}" in
         running glassd && glassd wall unlock
         ;;
     *)
-        echo "usage: $0 start|stop|lock" >&2
+        echo "usage: $0 start|stop|restart|lock" >&2
         exit 2
         ;;
 esac

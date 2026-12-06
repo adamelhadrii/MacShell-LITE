@@ -142,10 +142,83 @@ JsonNode *hypr_json(const char *request) {
     return n;
 }
 
-void hypr_dispatch(const char *lua) {
-    char *req = g_strdup_printf("dispatch %s", lua);
+void hypr_dispatch(const char *what) {
+    char *req = g_strdup_printf("dispatch %s", what);
     g_free(hypr(req));
     g_free(req);
+}
+
+/* ---- one shell on every Hyprland ----
+ * Hyprland with a Lua config (hyprland.lua) takes Lua dispatchers: hl.dsp.focus({ ... }).
+ * Older Hyprland, and any setup on hyprland.conf, takes the classic form: focuswindow address:0x...
+ * Ask the running compositor once which one it speaks. GLASSD_HYPR=lua or =classic overrides. */
+int hypr_is_lua(void) {
+    static int lua = -1;
+    if (lua < 0) {
+        const char *env = g_getenv("GLASSD_HYPR");
+        char *r;
+        if (env && *env) return lua = !g_strcmp0(env, "lua");
+        r = hypr("dispatch hl.dsp.no_op()");
+        if (!r) {                                  /* no answer yet: guess from the config, ask again next time */
+            char *p = g_build_filename(g_get_user_config_dir(), "hypr/hyprland.lua", NULL);
+            int guess = g_file_test(p, G_FILE_TEST_EXISTS);
+            g_free(p);
+            return guess;
+        }
+        lua = g_str_has_prefix(g_strstrip(r), "ok");
+        g_free(r);
+    }
+    return lua;
+}
+
+static void hy(const char *lua, const char *classic) { hypr_dispatch(hypr_is_lua() ? lua : classic); }
+
+static int numeric(const char *s) {
+    if (!s || !*s) return 0;
+    for (; *s; s++) if (!g_ascii_isdigit(*s) && *s != '-') return 0;
+    return 1;
+}
+
+void hy_focus_window(const char *addr) {
+    char *l = g_strdup_printf("hl.dsp.focus({ window = 'address:%s' })", addr), *c = g_strdup_printf("focuswindow address:%s", addr);
+    hy(l, c);
+    g_free(l); g_free(c);
+}
+
+void hy_focus_workspace(const char *ws) {
+    char *l = g_strdup_printf(numeric(ws) ? "hl.dsp.focus({ workspace = %s })" : "hl.dsp.focus({ workspace = '%s' })", ws);
+    char *c = g_strdup_printf("workspace %s", ws);
+    hy(l, c);
+    g_free(l); g_free(c);
+}
+
+/* follow: 1 go along, 0 stay, -1 Hyprland's default (which goes along) */
+void hy_move_window(const char *ws, int follow) {
+    char *l = g_strdup_printf(numeric(ws) ? "hl.dsp.window.move({ workspace = %s%s })" : "hl.dsp.window.move({ workspace = '%s'%s })",
+                              ws, follow < 0 ? "" : follow ? ", follow = true" : ", follow = false");
+    char *c = g_strdup_printf("%s %s", follow == 0 ? "movetoworkspacesilent" : "movetoworkspace", ws);
+    hy(l, c);
+    g_free(l); g_free(c);
+}
+
+void hy_move_window_id(gint64 ws, int follow) {
+    char *s = g_strdup_printf("%" G_GINT64_FORMAT, ws);
+    hy_move_window(s, follow);
+    g_free(s);
+}
+
+void hy_close(void)        { hy("hl.dsp.window.close()", "killactive"); }
+void hy_exit(void)         { hy("hl.dsp.exit()", "exit"); }
+void hy_float_toggle(void) { hy("hl.dsp.window.float({ action = \"toggle\" })", "togglefloating"); }
+void hy_pin(void)          { hy("hl.dsp.window.pin()", "pin"); }
+void hy_to_top(void)       { hy("hl.dsp.window.bring_to_top()", "alterzorder top"); }
+void hy_maximize(void)     { hy("hl.dsp.window.fullscreen({ mode = \"maximized\" })", "fullscreen 1"); }
+void hy_dpms(int on)       { hy(on ? "hl.dsp.dpms({ action = \"on\" })" : "hl.dsp.dpms({ action = \"off\" })", on ? "dpms on" : "dpms off"); }
+
+/* the same, as a shell command for other programs to run (hypridle, sh -c) */
+char *hy_dpms_cmd(int on) {
+    if (hypr_is_lua()) return g_strdup_printf("hyprctl dispatch 'hl.dsp.dpms({ action = \"%s\" })'", on ? "on" : "off");
+    return g_strdup_printf("hyprctl dispatch dpms %s", on ? "on" : "off");
 }
 
 void run(const char *cmd) {

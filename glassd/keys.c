@@ -217,6 +217,8 @@ static void collect(void) {
                 g_string_append(c, key);
                 nk = norm(c->str);
                 if ((cmd = g_hash_table_lookup(commands, nk))) { said = say(cmd); what = said; }
+                else if (!g_strcmp0(disp, "exec") && *(cmd = json_object_get_string_member_with_default(b, "arg", "")))
+                    { said = say(cmd); what = said; }   /* hyprland.conf binds carry their command */
                 g_free(nk);
                 g_string_free(c, TRUE);
             }

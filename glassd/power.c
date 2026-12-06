@@ -178,7 +178,7 @@ static void dlg_go(void) {
     switch (k) {
     case K_OFF:     run("systemctl poweroff"); break;
     case K_RESTART: run("systemctl reboot"); break;
-    case K_LOGOUT:  hypr_dispatch("hl.dsp.exit()"); break;
+    case K_LOGOUT:  hy_exit(); break;
     case K_SLEEP:   run("systemctl suspend"); break;
     }
 }

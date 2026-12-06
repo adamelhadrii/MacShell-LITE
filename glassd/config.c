@@ -120,8 +120,12 @@ void apply_bar(void) {
     g_free(up);
 }
 
+static void apply_hypr_classic(void);
+
 void apply_hypr(void) {
-    char *p = path_of("hypr/user.lua");
+    char *p;
+    if (!hypr_is_lua()) { apply_hypr_classic(); return; }
+    p = path_of("hypr/user.lua");
     char sens[G_ASCII_DTOSTR_BUF_SIZE], scroll[G_ASCII_DTOSTR_BUF_SIZE];
     GString *s = g_string_new("-- written by glassd Settings; loaded after glass.lua\n");
     g_ascii_formatd(sens, sizeof sens, "%.2f", cfg_num("input.sensitivity", 0));
@@ -137,6 +141,31 @@ void apply_hypr(void) {
         const char *l = cfg_str("input.layouts", "us");
         g_string_append_printf(s, "hl.config({ input = { kb_layout = \"%s\", kb_options = \"%s\" } })\n",
                                l, strchr(l, ',') ? "grp:alt_shift_toggle" : "");
+    }
+    g_file_set_contents(p, s->str, -1, NULL);
+    g_string_free(s, TRUE);
+    g_free(p);
+    run("hyprctl reload");
+}
+
+/* hyprland.conf setups: the same settings in Hyprland's classic syntax (no acrylic blur there) */
+static void apply_hypr_classic(void) {
+    char *p = path_of("hypr/user.conf");
+    char sens[G_ASCII_DTOSTR_BUF_SIZE], scroll[G_ASCII_DTOSTR_BUF_SIZE];
+    GString *s = g_string_new("# written by glassd Settings; sourced after glass.conf\n");
+    g_ascii_formatd(sens, sizeof sens, "%.2f", cfg_num("input.sensitivity", 0));
+    g_ascii_formatd(scroll, sizeof scroll, "%.2f", cfg_num("input.scroll", 1.0));
+    g_string_append_printf(s, "decoration:blur:size = %d\n", (int)cfg_num("glass.blur", 6));
+    g_string_append_printf(s,
+        "input:repeat_rate = %d\ninput:repeat_delay = %d\ninput:sensitivity = %s\n"
+        "input:touchpad:natural_scroll = %s\ninput:touchpad:tap-to-click = %s\n"
+        "input:touchpad:disable_while_typing = %s\ninput:touchpad:scroll_factor = %s\n",
+        (int)cfg_num("input.rate", 25), (int)cfg_num("input.delay", 600), sens,
+        cfg_bool("input.natural", 0) ? "true" : "false", cfg_bool("input.tap", 1) ? "true" : "false",
+        cfg_bool("input.dwt", 1) ? "true" : "false", scroll);
+    if (*cfg_str("input.layouts", "")) {
+        const char *l = cfg_str("input.layouts", "us");
+        g_string_append_printf(s, "input:kb_layout = %s\ninput:kb_options = %s\n", l, strchr(l, ',') ? "grp:alt_shift_toggle" : "");
     }
     g_file_set_contents(p, s->str, -1, NULL);
     g_string_free(s, TRUE);

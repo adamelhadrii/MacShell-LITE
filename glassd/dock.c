@@ -498,11 +498,7 @@ static int pinned(const char *id) {
     return r;
 }
 
-static void focus_addr(const char *addr) {
-    char *s = g_strdup_printf("hl.dsp.focus({ window = 'address:%s' })", addr);
-    hypr_dispatch(s);
-    g_free(s);
-}
+static void focus_addr(const char *addr) { hy_focus_window(addr); }
 
 static void launch(GDesktopAppInfo *info, const char *action) {
     GdkAppLaunchContext *ctx = gdk_display_get_app_launch_context(gdk_display_get_default());
@@ -520,12 +516,12 @@ static void picked(int id, gpointer data) {
     case M_NEW:  if (k->info) launch(k->info, NULL); break;
     case M_KEEP: pins_toggle(k->id); break;
     case M_QUIT:                                 /* every window of the app, the way Cmd+Q does it */
-        for (i = 0; i < k->addrs->len; i++) { focus_addr(k->addrs->pdata[i]); hypr_dispatch("hl.dsp.window.close()"); }
+        for (i = 0; i < k->addrs->len; i++) { focus_addr(k->addrs->pdata[i]); hy_close(); }
         break;
     case M_HIDE:                                 /* to the special "minimized" workspace */
         for (i = 0; i < k->addrs->len; i++) {
             focus_addr(k->addrs->pdata[i]);
-            hypr_dispatch("hl.dsp.window.move({ workspace = 'special:minimized', follow = false })");
+            hy_move_window("special:minimized", 0);
         }
         break;
     case M_SHOWALL: overview_toggle(k->cls ? k->cls : k->id); break;
@@ -552,10 +548,8 @@ static int unhide(Item *it) {
         if (!matches(it, json_object_get_string_member_with_default(c, "class", "")) || !w ||
             g_strcmp0(json_object_get_string_member_with_default(w, "name", ""), "special:minimized")) continue;
         {
-            char *s = g_strdup_printf("hl.dsp.window.move({ workspace = %" G_GINT64_FORMAT " })", ws);
             focus_addr(json_object_get_string_member_with_default(c, "address", ""));
-            hypr_dispatch(s);
-            g_free(s);
+            hy_move_window_id(ws, -1);
         }
         n++;
     }

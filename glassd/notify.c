@@ -154,9 +154,7 @@ void notify_focus_app(const char *app) {
         int hit = *k && (strstr(k, a) || strstr(a, k));
         g_free(a); g_free(k);
         if (hit) {
-            char *s = g_strdup_printf("hl.dsp.focus({ window = 'address:%s' })", json_object_get_string_member_with_default(o, "address", ""));
-            hypr_dispatch(s);
-            g_free(s);
+            hy_focus_window(json_object_get_string_member_with_default(o, "address", ""));
             break;
         }
     }

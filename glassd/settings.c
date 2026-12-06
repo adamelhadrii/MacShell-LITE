@@ -1019,13 +1019,20 @@ static gboolean thumb_draw(GtkWidget *w, cairo_t *cr, gpointer u) {
     return FALSE;
 }
 
+/* awww, or swww (its old name, which most distributions still package) */
+static const char *wall_tool(void) {
+    static const char *tool;
+    if (!tool) { char *p = g_find_program_in_path("awww"); tool = p ? "awww" : "swww"; g_free(p); }
+    return tool;
+}
+
 static gboolean thumb_press(GtkWidget *w, GdkEventButton *e, gpointer u) {
     Thumb *t = u;
     char *mp = g_build_filename(g_get_home_dir(), ".local/bin/mshellpaper", NULL);
     /* through MshellPaper when it is installed: it stops a video wallpaper, plays its transition, remembers the choice
-       and re-tints the shell; plain awww otherwise */
+       and re-tints the shell; plain awww/swww otherwise */
     const char *viamp[] = { mp, "set", t->path, NULL };
-    const char *argv[] = { "awww", "img", "--transition-type", "grow", "--transition-duration", "0.7", t->path, NULL };
+    const char *argv[] = { wall_tool(), "img", "--transition-type", "grow", "--transition-duration", "0.7", t->path, NULL };
     (void)w; (void)e;
     if (e->button != 1) { g_free(mp); return TRUE; }
     g_spawn_async(NULL, (char **)(g_file_test(mp, G_FILE_TEST_IS_EXECUTABLE) ? viamp : argv), NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, NULL);
@@ -1501,7 +1508,7 @@ static void build(const char *id, GtkWidget *page) {
         line(c, NULL, "Dock", "Show the Dock at the bottom of the screen", sw("dock.enabled", 1));
         line(c, NULL, "Desktop widgets", "Clock, calendar, player and pictures", sw("widgets.enabled", 1));
         line(c, NULL, "Restart the shell", "Reloads the menu bar, Dock and widgets",
-             button("Restart", "setsid -f sh -c '~/.config/macshell/hypr/shell.sh stop; sleep 1; hyprctl dispatch \"hl.dsp.exec_cmd(\\\"~/.config/macshell/hypr/shell.sh start\\\")\"'"));
+             button("Restart", "setsid -f ~/.config/macshell/hypr/shell.sh restart"));
         c = card(page, "Keyboard shortcuts");
         line(c, NULL, "All keyboard shortcuts", "Super + /, read from your Hyprland config", button("Show", "glassd keys"));
         for (i = 0; i < G_N_ELEMENTS(keys); i++) info(c, keys[i][0], keys[i][1]);
@@ -1549,7 +1556,8 @@ static void build(const char *id, GtkWidget *page) {
         g_free(current_wall);
         current_wall = g_strdup(mo && *json_object_get_string_member_with_default(mo, "wallpaperVideo", "") ? ""
                                 : mo ? json_object_get_string_member_with_default(mo, "wallpaperPath", "") : "");
-        if (!*current_wall) { g_free(current_wall); current_wall = run_out("awww query 2>/dev/null | sed -n 's/.*image: //p' | head -n1"); }
+        if (!*current_wall) { g_free(current_wall); char *q = g_strdup_printf("%s query 2>/dev/null | sed -n 's/.*image: //p' | head -n1", wall_tool());
+                                current_wall = run_out(q); g_free(q); }
         if (g_file_test(mp, G_FILE_TEST_IS_EXECUTABLE)) {
             GtkWidget *every;
             int m = wo ? json_object_get_int_member_with_default(wo, "rotateMin", 0) : 0;
@@ -1934,7 +1942,7 @@ static gboolean lights_hover(GtkWidget *w, GdkEventCrossing *e, gpointer u) {
 static gboolean lights_press(GtkWidget *w, GdkEventButton *e, gpointer u) {
     (void)w; (void)u;
     if (e->x < 16) gtk_widget_destroy(win);
-    else if (e->x >= 35) hypr_dispatch("hl.dsp.window.fullscreen({ mode = \"maximized\" })");
+    else if (e->x >= 35) hy_maximize();
     return TRUE;
 }
 

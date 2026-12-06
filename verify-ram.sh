@@ -6,7 +6,7 @@ BUDGET_MB="${MACSHELL_BUDGET_MB:-90}"
 # kernel process names are cut to 15 characters
 RESIDENT=(waybar glassd)
 ON_DEMAND=(hyprlock)
-HELPERS=(awww-daemon hypridle)
+HELPERS=(awww-daemon swww-daemon hypridle)
 
 declare -A LABEL=()
 rss_total=0 pss_total=0 swap_total=0 down=0

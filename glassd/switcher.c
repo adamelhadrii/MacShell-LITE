@@ -123,14 +123,12 @@ static gboolean focus_pending(gpointer u) {
     (void)u;
     if (!pending_window) return G_SOURCE_REMOVE;
     if (pending_ws > 0) {
-        s = g_strdup_printf("hl.dsp.focus({ workspace = \"%d\" })", pending_ws);
-        hypr_dispatch(s);
+        s = g_strdup_printf("%d", pending_ws);
+        hy_focus_workspace(s);
         g_free(s);
     }
-    s = g_strdup_printf("hl.dsp.focus({ window = \"address:%s\" })", pending_window);
-    hypr_dispatch(s);
-    g_free(s);
-    hypr_dispatch("hl.dsp.window.bring_to_top()");
+    hy_focus_window(pending_window);
+    hy_to_top();
     g_clear_pointer(&pending_window, g_free);
     return G_SOURCE_REMOVE;
 }

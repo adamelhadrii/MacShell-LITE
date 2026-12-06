@@ -980,11 +980,9 @@ static void paste_soon(void) {
 }
 
 static gboolean focus_later(gpointer u) {
-    char *s = g_strdup_printf("hl.dsp.focus({ window = \"address:%s\" })", (char *)u);
     focus_id = 0;
-    hypr_dispatch(s);
-    hypr_dispatch("hl.dsp.window.bring_to_top()");
-    g_free(s);
+    hy_focus_window((char *)u);
+    hy_to_top();
     return G_SOURCE_REMOVE;
 }
 
@@ -994,7 +992,7 @@ static void run_action(int id) {
     case A_LOCK:     run("sleep 0.2; ~/.config/macshell/hypr/shell.sh lock"); break;
     case A_SLEEP:    run("systemctl suspend"); break;
     case A_SETTINGS: settings_open(NULL); break;
-    case A_LOGOUT:   hypr_dispatch("hl.dsp.exit()"); break;
+    case A_LOGOUT:   hy_exit(); break;
     case A_RESTART:  run("systemctl reboot"); break;
     case A_SHUTDOWN: run("systemctl poweroff"); break;
     case A_MISSION:  overview_toggle(NULL); break;

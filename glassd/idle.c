@@ -25,24 +25,26 @@ static int on_ac(void) {
 void idle_apply(void) {
     char *p = g_build_filename(g_get_home_dir(), ".config/macshell/hypr/hypridle.conf", NULL);
     int bat = (int)cfg_num("idle.battery", 0), ac = (int)cfg_num("idle.ac", 0), lock = (int)cfg_num("idle.lock", -1), i;
+    char *wake = hy_dpms_cmd(1);
     GString *s = g_string_new("# Written by glassd Settings > Lock Screen. Lock with hyprlock before the machine sleeps.\n"
                               "general {\n"
                               "    lock_cmd = ~/.config/macshell/hypr/shell.sh lock\n"
-                              "    before_sleep_cmd = loginctl lock-session\n"
-                              "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'\n"
+                              "    before_sleep_cmd = loginctl lock-session\n");
+    g_string_append_printf(s, "    after_sleep_cmd = %s\n"
                               "    inhibit_sleep = 3\n"
-                              "}\n");
+                              "}\n", wake);
     for (i = 0; i < 2; i++) {
         int mins = i ? ac : bat;
         const char *src = i ? "ac" : "battery";
         if (mins <= 0) continue;
         g_string_append_printf(s, "\nlistener {\n    timeout = %d\n    on-timeout = glassd idle display %s\n"
-                                  "    on-resume = hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'\n}\n", mins * 60, src);
+                                  "    on-resume = %s\n}\n", mins * 60, src, wake);
         if (lock >= 0)
             g_string_append_printf(s, "\nlistener {\n    timeout = %d\n    on-timeout = glassd idle lock %s\n}\n", mins * 60 + MAX(lock, 1), src);
     }
     g_file_set_contents(p, s->str, -1, NULL);
     g_string_free(s, TRUE);
+    g_free(wake);
     g_free(p);
     run("pkill -u \"$(id -u)\" -x hypridle; command -v hypridle >/dev/null && setsid -f hypridle -c \"$HOME/.config/macshell/hypr/hypridle.conf\" >/dev/null 2>&1");
 }
@@ -53,6 +55,6 @@ void idle_command(int argc, char **argv) {
     if (argc < 2) return;
     want_ac = !strcmp(argv[1], "ac");
     if (on_ac() != want_ac) return;        /* the other power source's timer */
-    if (!strcmp(argv[0], "display")) hypr_dispatch("hl.dsp.dpms({ action = \"off\" })");
+    if (!strcmp(argv[0], "display")) hy_dpms(0);
     else if (!strcmp(argv[0], "lock")) run("loginctl lock-session");
 }

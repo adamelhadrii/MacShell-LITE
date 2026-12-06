@@ -10,11 +10,7 @@ enum { A_PIN = 50, A_NEW = 1, A_HIDE, A_HIDE_OTHERS, A_SHOW_ALL, A_QUIT, A_FORCE
 static char *cls_now;
 static int pinned_now, floating_now;
 
-static void focus_addr(const char *addr) {
-    char *s = g_strdup_printf("hl.dsp.focus({ window = 'address:%s' })", addr);
-    hypr_dispatch(s);
-    g_free(s);
-}
+static void focus_addr(const char *addr) { hy_focus_window(addr); }
 
 static GDesktopAppInfo *app_for(const char *cls) {
     char *f = g_strdup_printf("%s.desktop", cls), *low = g_ascii_strdown(f, -1);
@@ -43,10 +39,10 @@ static void each(int mine, Each fn, gpointer u) {
 static void hide_one(JsonObject *c, const char *addr, gpointer u) {
     (void)c; (void)u;
     focus_addr(addr);
-    hypr_dispatch("hl.dsp.window.move({ workspace = 'special:minimized', follow = false })");
+    hy_move_window("special:minimized", 0);
 }
 
-static void close_one(JsonObject *c, const char *addr, gpointer u) { (void)c; (void)u; focus_addr(addr); hypr_dispatch("hl.dsp.window.close()"); }
+static void close_one(JsonObject *c, const char *addr, gpointer u) { (void)c; (void)u; focus_addr(addr); hy_close(); }
 
 static void kill_one(JsonObject *c, const char *addr, gpointer u) {
     gint64 pid = json_object_get_int_member_with_default(c, "pid", 0);
@@ -56,12 +52,9 @@ static void kill_one(JsonObject *c, const char *addr, gpointer u) {
 
 static void show_one(JsonObject *c, const char *addr, gpointer ws) {
     JsonObject *w = json_object_get_object_member(c, "workspace");
-    char *s;
     if (!w || g_strcmp0(json_object_get_string_member_with_default(w, "name", ""), "special:minimized")) return;
-    s = g_strdup_printf("hl.dsp.window.move({ workspace = %" G_GINT64_FORMAT " })", *(gint64 *)ws);
     focus_addr(addr);
-    hypr_dispatch(s);
-    g_free(s);
+    hy_move_window_id(*(gint64 *)ws, -1);
 }
 
 static void picked(int id, gpointer u) {
@@ -91,8 +84,8 @@ static void picked(int id, gpointer u) {
     }
     case A_QUIT: each(1, close_one, NULL); break;
     case A_PIN:                                     /* only floating windows can be pinned: float it first */
-        if (!pinned_now && !floating_now) hypr_dispatch("hl.dsp.window.float({ action = \"toggle\" })");
-        hypr_dispatch("hl.dsp.window.pin()");
+        if (!pinned_now && !floating_now) hy_float_toggle();
+        hy_pin();
         break;
     case A_FORCE: each(1, kill_one, NULL); break;
     case A_DESKTOP: desktop_toggle(); break;

@@ -18,7 +18,7 @@ static void act(const char *a) {
     else if (!strcmp(a, "apps")) spot_toggle("apps");
     else if (!strcmp(a, "lock")) run("~/.config/macshell/hypr/shell.sh lock");
     else if (!strcmp(a, "sleep")) run("systemctl suspend");
-    else if (!strcmp(a, "screensaver")) run("sleep 0.5; hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'");
+    else if (!strcmp(a, "screensaver")) { char *off = hy_dpms_cmd(0), *c = g_strconcat("sleep 0.5; ", off, NULL); run(c); g_free(c); g_free(off); }
 }
 
 static gboolean fire(gpointer d) {
@@ -77,11 +77,7 @@ typedef struct { char *addr; gint64 ws; } Moved;
 static GArray *moved;
 static char *was_focused;
 
-static void focus(const char *addr) {
-    char *s = g_strdup_printf("hl.dsp.focus({ window = 'address:%s' })", addr);
-    hypr_dispatch(s);
-    g_free(s);
-}
+static void focus(const char *addr) { hy_focus_window(addr); }
 
 void desktop_toggle(void) {
     guint i, j;
@@ -91,12 +87,9 @@ void desktop_toggle(void) {
         for (pass = 0; pass < 2; pass++)                /* the window that had focus goes back last, on top */
             for (i = 0; i < moved->len; i++) {
                 Moved *m = &g_array_index(moved, Moved, i);
-                char *s;
                 if ((g_strcmp0(m->addr, was_focused) == 0) != pass) continue;
-                s = g_strdup_printf("hl.dsp.window.move({ workspace = %" G_GINT64_FORMAT ", follow = false })", m->ws);
                 focus(m->addr);
-                hypr_dispatch(s);
-                g_free(s);
+                hy_move_window_id(m->ws, 0);
             }
         if (was_focused) focus(was_focused);
         for (i = 0; i < moved->len; i++) g_free(g_array_index(moved, Moved, i).addr);
@@ -129,7 +122,7 @@ void desktop_toggle(void) {
         for (i = 0; i < moved->len; i++) if (!strcmp(g_array_index(moved, Moved, i).addr, keep)) g_ptr_array_add(order, g_array_index(moved, Moved, i).addr);
         for (i = 0; i < order->len; i++) {
             focus(order->pdata[i]);
-            hypr_dispatch("hl.dsp.window.move({ workspace = 'special:desktop', follow = false })");
+            hy_move_window("special:desktop", 0);
         }
         g_ptr_array_free(order, TRUE);
         if (c) json_node_unref(c);
