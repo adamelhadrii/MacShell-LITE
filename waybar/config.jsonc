@@ -1,201 +1,217 @@
-// Menu bar matched to MacShell. Native modules only: no scripts, no polling.
+// Menu bar. Rewritten by glassd Settings when you change menu bar options.
 {
-    "layer": "top",
-    "position": "top",
-    "height": 20,
-    "spacing": 0,
-    "modules-left": [
-        "custom/logo",
-        "hyprland/window",
-        "custom/file",
-        "custom/edit",
-        "custom/view",
-        "custom/window",
-        "custom/help"
-    ],
-    "modules-center": [
-        "hyprland/workspaces"
-    ],
-    "modules-right": [
-        "group/tray",
-        "bluetooth",
-        "wireplumber",
-        "battery",
-        "custom/bell",
-        "network",
-        "custom/search",
-        "custom/controlcenter",
-        "clock"
-    ],
-    "hyprland/window": {
-        "format": "{class}",
-        "separate-outputs": true,
-        "rewrite": {
-            "^$": "Desktop",
-            "org\\.gnome\\.Nautilus": "Files",
-            "chromium": "Chromium",
-            "discord": "Discord",
-            "spotify": "Spotify",
-            "glassd": "System",
-            "([a-z0-9_-]+\\.)+([A-Za-z0-9_-]+)": "$2"
-        }
+  "layer": "top",
+  "position": "top",
+  "height": 20,
+  "spacing": 0,
+  "modules-left": [
+    "custom/logo",
+    "hyprland/window",
+    "custom/file",
+    "custom/edit",
+    "custom/view",
+    "custom/window",
+    "custom/help"
+  ],
+  "modules-center": [
+    "hyprland/workspaces"
+  ],
+  "modules-right": [
+    "custom/rec",
+    "tray",
+    "bluetooth",
+    "custom/input",
+    "wireplumber",
+    "battery",
+    "custom/bell",
+    "network",
+    "custom/search",
+    "custom/controlcenter",
+    "custom/privacy",
+    "clock"
+  ],
+  "hyprland/window": {
+    "format": "{class}",
+    "separate-outputs": true,
+    "rewrite": {
+      "^$": "Desktop",
+      "org\\.gnome\\.Nautilus": "Files",
+      "chromium": "Chromium",
+      "discord": "Discord",
+      "spotify": "Spotify",
+      "glassd": "System",
+      "([a-z0-9_-]+\\.)+([A-Za-z0-9_-]+)": "$2"
     },
-    "hyprland/workspaces": {
-        "format": "{id}",
-        "all-outputs": true,
-        "sort-by": "number",
-        "on-scroll-up": "",
-        "on-scroll-down": ""
+    "on-click": "glassd appmenu"
+  },
+  "hyprland/workspaces": {
+    "format": "{id}",
+    "all-outputs": true,
+    "sort-by": "number",
+    "on-scroll-up": "",
+    "on-scroll-down": ""
+  },
+  "tray": {
+    "icon-size": 13,
+    "spacing": 13
+  },
+  "bluetooth": {
+    "format": " ",
+    "format-disabled": " ",
+    "format-off": " ",
+    "format-no-controller": "",
+    "tooltip-format": "{controller_alias}",
+    "tooltip-format-connected": "{device_enumerate}",
+    "on-click": "glassd bluetooth"
+  },
+  "wireplumber": {
+    "format": " ",
+    "format-muted": " ",
+    "tooltip-format": "{volume}%  {node_name}",
+    "scroll-step": 5,
+    "on-click": "glassd sound",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+  },
+  "battery": {
+    "format": "{capacity}%",
+    "format-time": "{H} h {M} min",
+    "tooltip-format": "{timeTo}",
+    "states": {
+      "b10": 10,
+      "b20": 20,
+      "b30": 30,
+      "b40": 40,
+      "b50": 50,
+      "b60": 60,
+      "b70": 70,
+      "b80": 80,
+      "b90": 90,
+      "b100": 100
     },
-    "group/tray": {
-        "orientation": "inherit",
-        "drawer": {
-            "transition-duration": 220,
-            "transition-left-to-right": false
-        },
-        "modules": [
-            "custom/chevron",
-            "tray"
-        ]
-    },
-    "custom/chevron": {
-        "format": " ",
-        "tooltip": false
-    },
-    "tray": {
-        "icon-size": 13,
-        "spacing": 8
-    },
-    "bluetooth": {
-        "format": " ",
-        "format-disabled": " ",
-        "format-off": " ",
-        "format-no-controller": "",
-        "tooltip-format": "{controller_alias}",
-        "tooltip-format-connected": "{device_enumerate}",
-        "on-click": "glassd bluetooth"
-    },
-    "wireplumber": {
-        "format": " ",
-        "format-muted": " ",
-        "tooltip-format": "{volume}%  {node_name}",
-        "scroll-step": 5,
-        "on-click": "glassd cc"
-    },
-    "battery": {
-        "format": "{capacity}%",
-        "format-time": "{H} h {M} min",
-        "tooltip-format": "{timeTo}",
-        "states": {
-            "b10": 10,
-            "b20": 20,
-            "b30": 30,
-            "b40": 40,
-            "b50": 50,
-            "b60": 60,
-            "b70": 70,
-            "b80": 80,
-            "b90": 90,
-            "b100": 100
-        }
-    },
-    "custom/bell": {
-        "format": " ",
-        "tooltip": false,
-        "on-click": "glassd cc",
-        "on-click-right": "glassd dnd"
-    },
-    "network": {
-        "format-wifi": " ",
-        "format-ethernet": " ",
-        "format-linked": " ",
-        "format-disconnected": " ",
-        "format-disabled": " ",
-        "tooltip-format-wifi": "{essid}  {signalStrength}%",
-        "tooltip-format-ethernet": "{ifname}  {ipaddr}",
-        "on-click": "glassd wifi"
-    },
-    "custom/search": {
-        "format": " ",
-        "tooltip": false,
-        "on-click": "glassd spotlight"
-    },
-    "custom/controlcenter": {
-        "format": " ",
-        "tooltip": false,
-        "on-click": "glassd cc"
-    },
-    "clock": {
-        "format": "{:%a %e %b  %H:%M}",
-        "tooltip-format": "<tt>{calendar}</tt>"
-    },
-    "custom/logo": {
-        "format": " ",
-        "tooltip": false,
-        "menu": "on-click",
-        "menu-file": "~/.config/waybar/menus/logo.xml",
-        "menu-actions": {
-            "about": "glassd about",
-            "apps": "glassd spotlight",
-            "lock": "~/.config/macshell/hypr/shell.sh lock",
-            "sleep": "systemctl suspend",
-            "restart": "systemctl reboot",
-            "off": "systemctl poweroff",
-            "settings": "glassd settings"
-        }
-    },
-    "custom/file": {
-        "format": "File",
-        "tooltip": false,
-        "menu": "on-click",
-        "menu-file": "~/.config/waybar/menus/file.xml",
-        "menu-actions": {
-            "term": "kitty",
-            "files": "nautilus --new-window",
-            "close": "hyprctl dispatch 'hl.dsp.window.close()'"
-        }
-    },
-    "custom/edit": {
-        "format": "Edit",
-        "tooltip": false,
-        "menu": "on-click",
-        "menu-file": "~/.config/waybar/menus/edit.xml",
-        "menu-actions": {
-            "undo": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"Z\" })'",
-            "cut": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"X\" })'",
-            "copy": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"C\" })'",
-            "paste": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"V\" })'",
-            "all": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"A\" })'"
-        }
-    },
-    "custom/view": {
-        "format": "View",
-        "tooltip": false,
-        "menu": "on-click",
-        "menu-file": "~/.config/waybar/menus/view.xml",
-        "menu-actions": {
-            "full": "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"fullscreen\", action = \"toggle\" })'",
-            "float": "hyprctl dispatch 'hl.dsp.window.float({ action = \"toggle\" })'"
-        }
-    },
-    "custom/window": {
-        "format": "Window",
-        "tooltip": false,
-        "menu": "on-click",
-        "menu-file": "~/.config/waybar/menus/window.xml",
-        "menu-actions": {
-            "split": "hyprctl dispatch 'hl.dsp.layout(\"togglesplit\")'",
-            "prev": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
-            "next": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'"
-        }
-    },
-    "custom/help": {
-        "format": "Help",
-        "tooltip": false,
-        "menu": "on-click",
-        "menu-file": "~/.config/waybar/menus/help.xml",
-        "menu-actions": {
-            "wiki": "xdg-open https://wiki.hypr.land"
-        }
+    "on-click": "glassd battery"
+  },
+  "custom/bell": {
+    "exec": "read n d < \"$XDG_RUNTIME_DIR/glassd-notes\" 2>/dev/null; if [ \"${d:-0}\" = 1 ]; then echo '{\"text\":\" \",\"class\":\"dnd\",\"tooltip\":\"Do Not Disturb is on\"}'; elif [ \"${n:-0}\" -gt 0 ]; then echo '{\"text\":\" \",\"class\":\"unread\",\"tooltip\":\"'\"$n\"' new\"}'; else echo '{\"text\":\" \",\"tooltip\":\"Notification Center\"}'; fi",
+    "return-type": "json",
+    "interval": "once",
+    "signal": 8,
+    "on-click": "glassd nc",
+    "on-click-right": "glassd dnd"
+  },
+  "network": {
+    "format-wifi": " ",
+    "format-ethernet": " ",
+    "format-linked": " ",
+    "format-disconnected": " ",
+    "format-disabled": " ",
+    "tooltip-format-wifi": "{essid}  {signalStrength}%",
+    "tooltip-format-ethernet": "{ifname}  {ipaddr}",
+    "on-click": "glassd wifi"
+  },
+  "custom/search": {
+    "format": " ",
+    "tooltip": false,
+    "on-click": "glassd spotlight"
+  },
+  "custom/controlcenter": {
+    "format": " ",
+    "tooltip": false,
+    "on-click": "glassd cc"
+  },
+  "clock": {
+    "format": "{:%a %e %b  %H:%M}",
+    "interval": 60,
+    "on-click": "glassd nc",
+    "tooltip": false
+  },
+  "custom/logo": {
+    "format": " ",
+    "tooltip": false,
+    "menu": "on-click",
+    "menu-file": "~/.config/waybar/menus/logo.xml",
+    "menu-actions": {
+      "about": "glassd about",
+      "apps": "glassd spotlight",
+      "lock": "~/.config/macshell/hypr/shell.sh lock",
+      "sleep": "systemctl suspend",
+      "restart": "systemctl reboot",
+      "off": "systemctl poweroff",
+      "settings": "glassd settings"
     }
+  },
+  "custom/file": {
+    "format": "File",
+    "tooltip": false,
+    "menu": "on-click",
+    "menu-file": "~/.config/waybar/menus/file.xml",
+    "menu-actions": {
+      "term": "kitty",
+      "files": "nautilus --new-window",
+      "close": "hyprctl dispatch 'hl.dsp.window.close()'"
+    }
+  },
+  "custom/edit": {
+    "format": "Edit",
+    "tooltip": false,
+    "menu": "on-click",
+    "menu-file": "~/.config/waybar/menus/edit.xml",
+    "menu-actions": {
+      "undo": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"Z\" })'",
+      "cut": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"X\" })'",
+      "copy": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"C\" })'",
+      "paste": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"V\" })'",
+      "all": "hyprctl dispatch 'hl.dsp.send_shortcut({ mods = \"CTRL\", key = \"A\" })'"
+    }
+  },
+  "custom/view": {
+    "format": "View",
+    "tooltip": false,
+    "menu": "on-click",
+    "menu-file": "~/.config/waybar/menus/view.xml",
+    "menu-actions": {
+      "full": "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"fullscreen\", action = \"toggle\" })'",
+      "float": "hyprctl dispatch 'hl.dsp.window.float({ action = \"toggle\" })'"
+    }
+  },
+  "custom/window": {
+    "format": "Window",
+    "tooltip": false,
+    "menu": "on-click",
+    "menu-file": "~/.config/waybar/menus/window.xml",
+    "menu-actions": {
+      "split": "hyprctl dispatch 'hl.dsp.layout(\"togglesplit\")'",
+      "prev": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+      "next": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'"
+    }
+  },
+  "custom/help": {
+    "format": "Help",
+    "tooltip": false,
+    "menu": "on-click",
+    "menu-file": "~/.config/waybar/menus/help.xml",
+    "menu-actions": {
+      "wiki": "xdg-open https://wiki.hypr.land"
+    }
+  },
+  "custom/rec": {
+    "exec": "[ -f \"$XDG_RUNTIME_DIR/glassd-rec\" ] && echo '{\"text\":\" \",\"class\":\"rec\",\"tooltip\":\"Stop Screen Recording\"}' || echo '{\"text\":\"\"}'",
+    "return-type": "json",
+    "interval": "once",
+    "signal": 9,
+    "on-click": "glassd shot stop"
+  },
+  "custom/input": {
+    "exec": "cat \"$XDG_RUNTIME_DIR/glassd-layout\" 2>/dev/null",
+    "interval": "once",
+    "signal": 10,
+    "tooltip": false,
+    "on-click": "glassd input"
+  },
+  "custom/privacy": {
+    "exec": "cat \"$XDG_RUNTIME_DIR/glassd-privacy\" 2>/dev/null || echo '{\"text\":\"\"}'",
+    "return-type": "json",
+    "interval": "once",
+    "signal": 11,
+    "on-click": "glassd privacy"
+  }
 }

@@ -17,7 +17,10 @@ LUA_LINE="dofile(os.getenv(\"HOME\") .. \"/.config/macshell/hypr/init.lua\") -- 
 
 REQUIRED=(hyprland waybar hyprlock hypridle gtk3 gtk-layer-shell json-glib gcc make pkgconf
           inter-font ttf-nerd-fonts-symbols wireplumber networkmanager bluez-utils brightnessctl
-          grim slurp wl-clipboard libnotify awww kitty playerctl hyprsunset)
+          grim slurp wl-clipboard libnotify awww kitty playerctl hyprsunset
+          wayland-protocols curl cliphist wtype libpulse upower libcanberra sound-theme-freedesktop
+          wf-recorder hyprpicker tesseract tesseract-data-eng qrencode poppler ffmpeg zenity
+          power-profiles-daemon)
 
 say()  { printf '%s\n' "$*"; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }

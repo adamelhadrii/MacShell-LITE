@@ -2,3 +2,5 @@ glassd/glassd
 hypr/user.lua
 glassd.json
 backups/
+glassd/ext-idle-notify-v1-client.h
+glassd/ext-idle-notify-v1-protocol.c

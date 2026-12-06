@@ -55,7 +55,7 @@ setup() {
 
     say ""
     say "Switching turns off MacShell and these of its features: desktop icons, video wallpaper,"
-    say "wallpaper picker, clipboard and emoji search, Alt+Tab switcher, minimise animation."
+    say "wallpaper picker and minimise animation."
     if ! ask "Switch from MacShell now?"; then
         say "Packages and configs are in place. Nothing was switched."
         return
@@ -84,7 +84,8 @@ check() {
     say "Screenshot: $shot"
     say ""
     say "Still to try by hand:"
-    say "  Super+Space   app grid"
+    say "  Super+Space   Spotlight"
+    say "  Super+Tab     Mission Control"
     say "  Super+L       lock, then unlock with your password"
     say "  Close the lid, reopen it, and make sure it is locked"
 }

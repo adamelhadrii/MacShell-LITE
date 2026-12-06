@@ -19,12 +19,15 @@ hl.config({
     },
 })
 
-for _, ns in ipairs({ "waybar", "glassd-dock", "glassd-widgets", "glassd-panel", "glassd-popup", "glassd-spot" }) do
+for _, ns in ipairs({ "waybar", "glassd-dock", "glassd-widgets", "glassd-panel", "glassd-popup", "glassd-spot", "glassd-osd", "glassd-switch", "glassd-menu", "glassd-thumb", "glassd-shotbar", "glassd-stack", "glassd-keys", "glassd-wedit" }) do
     hl.layer_rule({
         name         = "glass-" .. ns,
         match        = { namespace = "^" .. ns .. "$" },
         blur         = true,
         ignore_alpha = 0.05,
-        no_anim      = ns == "glassd-dock" or nil,
+        no_anim      = (ns == "glassd-menu" or ns == "glassd-dock" or ns == "glassd-osd" or ns == "glassd-switch" or ns == "glassd-spot" or ns == "glassd-stack") or nil,
     })
 end
+
+-- Mission Control draws its own fade and flight; Hyprland's layer animation would fight it
+hl.layer_rule({ name = "glassd-overview", match = { namespace = "^glassd-overview$" }, no_anim = true })

@@ -50,7 +50,7 @@ void apply_css(void) {
         gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(p), 800);
     }
     css = g_strdup_printf(
-        ".glass, .glass * { font-family: 'Open Runde', Inter, sans-serif; color: rgba(255,255,255,0.95); text-shadow: none; -gtk-icon-shadow: none; }\n"
+        ".glass, .glass * { font-family: 'Open Runde', sans-serif; color: rgba(255,255,255,0.95); text-shadow: none; -gtk-icon-shadow: none; }\n"
         ".glass { font-size: 13px; }\n"
         ".glass list, .glass viewport, .glass scrolledwindow, .glass stack, .glass box { background: transparent; }\n"
         ".glass row { padding: 5px 9px; border-radius: 9px; background: transparent; outline: none; }\n"
@@ -77,7 +77,11 @@ void apply_css(void) {
         ".glass .sidebar { background: rgba(255,255,255,0.05); }\n"
         ".glass .sidebar row:selected { background: %s; }\n"
         ".glass flowboxchild { padding: 3px; border-radius: 10px; }\n"
-        ".glass flowboxchild:hover { background: %s; }\n", a, a, a, a);
+        ".glass flowboxchild:hover { background: %s; }\n"
+        "menu.glassmenu, .glassmenu { background: rgba(28,32,44,0.86); border: 1px solid rgba(255,255,255,0.16); border-radius: 10px; padding: 5px; }\n"
+        "menu.glassmenu menuitem { padding: 4px 12px; border-radius: 6px; color: rgba(255,255,255,0.95); font-family: 'Open Runde', sans-serif; font-size: 13px; }\n"
+        "menu.glassmenu menuitem:hover { background: %s; }\n"
+        "menu.glassmenu menuitem radio { color: white; }\n", a, a, a, a, a);
     gtk_css_provider_load_from_data(p, css, -1, NULL);
     g_free(css);
 }
@@ -129,6 +133,11 @@ void apply_hypr(void) {
         (int)cfg_num("input.rate", 25), (int)cfg_num("input.delay", 600), sens,
         cfg_bool("input.natural", 0) ? "true" : "false", cfg_bool("input.tap", 1) ? "true" : "false",
         cfg_bool("input.dwt", 1) ? "true" : "false", scroll);
+    if (*cfg_str("input.layouts", "")) {               /* only once input sources were set in Settings */
+        const char *l = cfg_str("input.layouts", "us");
+        g_string_append_printf(s, "hl.config({ input = { kb_layout = \"%s\", kb_options = \"%s\" } })\n",
+                               l, strchr(l, ',') ? "grp:alt_shift_toggle" : "");
+    }
     g_file_set_contents(p, s->str, -1, NULL);
     g_string_free(s, TRUE);
     g_free(p);

@@ -8,3 +8,8 @@ if user then
     user:close()
     dofile(dir .. "user.lua")
 end
+local picker = io.open(os.getenv("HOME") .. "/.local/bin/mshellpaper")
+if picker then
+    picker:close()
+    dofile(dir .. "mshellpaper.lua")
+end

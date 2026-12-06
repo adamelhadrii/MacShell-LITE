@@ -2,7 +2,7 @@
 #include "common.h"
 #include <gio/gunixsocketaddress.h>
 
-enum { IT_APP, IT_SEP, IT_GRID, IT_TRASH };
+enum { IT_APP, IT_SEP, IT_GRID, IT_TRASH, IT_STACK };
 
 typedef struct {
     int kind;
@@ -90,6 +90,10 @@ static Item *add(GPtrArray *a, int kind, const char *id, GDesktopAppInfo *info) 
         i->pix = gdk_pixbuf_new_from_file_at_size(svg, px, px, NULL);
         if (!i->pix) { const char *n[] = { "launchpad", "view-app-grid", "applications-all", NULL }; i->pix = themed(n, px); }
         g_free(svg);
+    } else if (kind == IT_STACK) {
+        const char *n[] = { "folder-download", "folder-downloads", "folder", NULL };
+        i->name = g_strdup("Downloads");
+        i->pix = themed(n, px);
     } else if (kind == IT_TRASH) {
         char *dir = g_build_filename(g_get_user_data_dir(), "Trash/files", NULL);
         GDir *d = g_dir_open(dir, 0, NULL);
@@ -142,6 +146,7 @@ static void build_items(Dock *d, JsonArray *clients) {
     }
     add(a, IT_SEP, NULL, NULL);
     add(a, IT_GRID, NULL, NULL);
+    if (cfg_bool("dock.downloads", 1)) add(a, IT_STACK, NULL, NULL);
     add(a, IT_TRASH, NULL, NULL);
 
     for (i = 0; d->items && i < a->len; i++) {           /* keep bounce state across refreshes */
@@ -224,6 +229,19 @@ static gboolean draw(GtkWidget *w, cairo_t *cr, gpointer data) {
             cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_GOOD);
             cairo_paint(cr);
             cairo_restore(cr);
+        }
+        if (it->kind == IT_APP) {                      /* unread notifications, as a red badge */
+            int n = notify_badge(it->id, it->name, it->info ? g_desktop_app_info_get_startup_wm_class(it->info) : NULL);
+            if (n > 0) {
+                char num[8];
+                double bx = ix + size - 6, by = iy - jump + 6, bw;
+                g_snprintf(num, sizeof num, n > 99 ? "99+" : "%d", n);
+                bw = MAX(18, 9 + 7 * strlen(num));
+                rrect(cr, bx - bw / 2, by - 9, bw, 18, 9);
+                cairo_set_source_rgb(cr, 1, 0.23, 0.19);
+                cairo_fill(cr);
+                text(cr, num, bx, by - 8, 11, 700, 1, 0, 1);
+            }
         }
         if (it->running) {
             cairo_arc(cr, it->x + it->w / 2, py + PILL_H - 4.5, 2, 0, 2 * G_PI);
@@ -324,7 +342,7 @@ static int covered(Dock *d, JsonArray *mons, JsonArray *clients) {
 }
 
 static void update_hide(Dock *d, JsonArray *mons, JsonArray *clients) {
-    double to = (!d->inside && cfg_bool("dock.autohide", 1) && covered(d, mons, clients)) ? 1 : 0;
+    double to = (!d->inside && !menu_is_open() && !stack_is_open() && cfg_bool("dock.autohide", 1) && covered(d, mons, clients)) ? 1 : 0;
     if (to != d->slide_to) { d->slide_to = to; animate(d); }
     set_input(d);
 }
@@ -385,6 +403,226 @@ static gboolean leave(GtkWidget *w, GdkEventCrossing *e, gpointer data) {
     return TRUE;
 }
 
+/* ───────── files dropped on the dock ───────── */
+static gboolean drag_motion(GtkWidget *w, GdkDragContext *c, gint x, gint y, guint t, gpointer data) {
+    Dock *d = data;
+    GdkEventMotion m = { 0 };
+    (void)y;
+    m.x = x;
+    motion(w, &m, data);
+    layout(d);
+    gdk_drag_status(c, d->hov >= 0 ? GDK_ACTION_COPY : 0, t);
+    return TRUE;
+}
+
+static void drag_leave(GtkWidget *w, GdkDragContext *c, guint t, gpointer data) { (void)c; (void)t; leave(w, NULL, data); }
+
+static void drag_received(GtkWidget *w, GdkDragContext *c, gint x, gint y, GtkSelectionData *sd, guint info, guint t, gpointer data) {
+    Dock *d = data;
+    char **uris = gtk_selection_data_get_uris(sd);
+    int ok = 0;
+    (void)w; (void)y; (void)info;
+    d->mx = x;
+    layout(d);
+    if (uris && d->hov >= 0) {
+        Item *it = d->items->pdata[d->hov];
+        if (it->kind == IT_TRASH) {                    /* dropped on the Trash: throw them away */
+            int i;
+            for (i = 0; uris[i]; i++) { GFile *f = g_file_new_for_uri(uris[i]); ok |= g_file_trash(f, NULL, NULL); g_object_unref(f); }
+            dock_refresh();
+        } else if (it->info) {                         /* dropped on an app: open them with it */
+            GList *l = NULL;
+            int i;
+            GdkAppLaunchContext *ctx = gdk_display_get_app_launch_context(gdk_display_get_default());
+            for (i = 0; uris[i]; i++) l = g_list_append(l, uris[i]);
+            ok = g_app_info_launch_uris(G_APP_INFO(it->info), l, G_APP_LAUNCH_CONTEXT(ctx), NULL);
+            g_list_free(l);
+            g_object_unref(ctx);
+            it->bounce = g_get_monotonic_time();
+            animate(d);
+        }
+    }
+    g_strfreev(uris);
+    gtk_drag_finish(c, ok, FALSE, t);
+}
+
+/* ───────── right-click menu ───────── */
+enum { M_NEW = 1, M_KEEP, M_QUIT, M_SHOWALL, M_TRASH_OPEN, M_TRASH_EMPTY, M_HIDE, M_GRID, M_STACK_OPEN, M_STACK_REMOVE, M_WIN = 100, M_ACT = 300 };
+typedef struct { char *id, *cls; GDesktopAppInfo *info; GPtrArray *addrs; char **actions; } Pick;
+
+static void pick_free(gpointer p) {
+    Pick *k = p;
+    g_free(k->id); g_free(k->cls);
+    g_clear_object(&k->info);
+    g_ptr_array_unref(k->addrs);
+    g_free(k);
+}
+
+static void pins_toggle(const char *id) {
+    JsonNode *n = load_json(".config/macdock/pinned.json");
+    JsonArray *a = json_array_new(), *old = n && JSON_NODE_HOLDS_ARRAY(n) ? json_node_get_array(n) : NULL;
+    JsonNode *out = json_node_new(JSON_NODE_ARRAY);
+    char *path = g_build_filename(g_get_home_dir(), ".config/macdock/pinned.json", NULL), *dir = g_path_get_dirname(path), *s;
+    guint i;
+    int found = 0;
+    if (old) {
+        for (i = 0; i < json_array_get_length(old); i++) {
+            const char *x = json_array_get_string_element(old, i);
+            if (x && !g_strcmp0(x, id)) { found = 1; continue; }
+            if (x) json_array_add_string_element(a, x);
+        }
+    } else {
+        const char *def[] = { "org.gnome.Nautilus", "chromium", "kitty", NULL };
+        for (i = 0; def[i]; i++) if (g_strcmp0(def[i], id)) json_array_add_string_element(a, def[i]); else found = 1;
+    }
+    if (!found) json_array_add_string_element(a, id);
+    json_node_take_array(out, a);
+    s = json_to_string(out, TRUE);
+    g_mkdir_with_parents(dir, 0755);
+    g_file_set_contents(path, s, -1, NULL);
+    g_free(s); g_free(path); g_free(dir);
+    json_node_unref(out);
+    if (n) json_node_unref(n);
+    dock_refresh();
+}
+
+static int pinned(const char *id) {
+    JsonNode *n = load_json(".config/macdock/pinned.json");
+    int r = 0;
+    guint i;
+    if (n && JSON_NODE_HOLDS_ARRAY(n)) {
+        JsonArray *a = json_node_get_array(n);
+        for (i = 0; i < json_array_get_length(a); i++) if (!g_strcmp0(json_array_get_string_element(a, i), id)) r = 1;
+    } else r = !g_strcmp0(id, "org.gnome.Nautilus") || !g_strcmp0(id, "chromium") || !g_strcmp0(id, "kitty");
+    if (n) json_node_unref(n);
+    return r;
+}
+
+static void focus_addr(const char *addr) {
+    char *s = g_strdup_printf("hl.dsp.focus({ window = 'address:%s' })", addr);
+    hypr_dispatch(s);
+    g_free(s);
+}
+
+static void launch(GDesktopAppInfo *info, const char *action) {
+    GdkAppLaunchContext *ctx = gdk_display_get_app_launch_context(gdk_display_get_default());
+    if (action) g_desktop_app_info_launch_action(info, action, G_APP_LAUNCH_CONTEXT(ctx));
+    else g_app_info_launch(G_APP_INFO(info), NULL, G_APP_LAUNCH_CONTEXT(ctx), NULL);
+    g_object_unref(ctx);
+}
+
+static void picked(int id, gpointer data) {
+    Pick *k = data;
+    guint i;
+    if (id >= M_ACT && k->info && k->actions) launch(k->info, k->actions[id - M_ACT]);
+    else if (id >= M_WIN && id - M_WIN < (int)k->addrs->len) focus_addr(k->addrs->pdata[id - M_WIN]);
+    else switch (id) {
+    case M_NEW:  if (k->info) launch(k->info, NULL); break;
+    case M_KEEP: pins_toggle(k->id); break;
+    case M_QUIT:                                 /* every window of the app, the way Cmd+Q does it */
+        for (i = 0; i < k->addrs->len; i++) { focus_addr(k->addrs->pdata[i]); hypr_dispatch("hl.dsp.window.close()"); }
+        break;
+    case M_HIDE:                                 /* to the special "minimized" workspace */
+        for (i = 0; i < k->addrs->len; i++) {
+            focus_addr(k->addrs->pdata[i]);
+            hypr_dispatch("hl.dsp.window.move({ workspace = 'special:minimized', follow = false })");
+        }
+        break;
+    case M_SHOWALL: overview_toggle(k->cls ? k->cls : k->id); break;
+    case M_TRASH_OPEN: run("nautilus trash:/// 2>/dev/null || xdg-open trash:///"); break;
+    case M_TRASH_EMPTY:
+        run("gio trash --empty && notify-send -a Trash -i user-trash 'Trash emptied'");
+        g_timeout_add(600, (GSourceFunc)(void (*)(void))dock_refresh, NULL);
+        break;
+    case M_GRID: spot_toggle("apps"); break;
+    case M_STACK_OPEN: { char *q = g_shell_quote(stack_folder()), *c = g_strdup_printf("xdg-open %s", q); run(c); g_free(c); g_free(q); break; }
+    case M_STACK_REMOVE: cfg_set_bool("dock.downloads", 0); dock_refresh(); break;
+    }
+}
+
+/* windows hidden from the menu wait on special:minimized; clicking the icon brings them all back */
+static int unhide(Item *it) {
+    JsonNode *cl = hypr_json("j/clients"), *aw = hypr_json("j/activeworkspace");
+    gint64 ws = aw && JSON_NODE_HOLDS_OBJECT(aw) ? json_object_get_int_member(json_node_get_object(aw), "id") : 1;
+    int n = 0;
+    guint i;
+    for (i = 0; cl && JSON_NODE_HOLDS_ARRAY(cl) && i < json_array_get_length(json_node_get_array(cl)); i++) {
+        JsonObject *c = json_array_get_object_element(json_node_get_array(cl), i);
+        JsonObject *w = json_object_get_object_member(c, "workspace");
+        if (!matches(it, json_object_get_string_member_with_default(c, "class", "")) || !w ||
+            g_strcmp0(json_object_get_string_member_with_default(w, "name", ""), "special:minimized")) continue;
+        {
+            char *s = g_strdup_printf("hl.dsp.window.move({ workspace = %" G_GINT64_FORMAT " })", ws);
+            focus_addr(json_object_get_string_member_with_default(c, "address", ""));
+            hypr_dispatch(s);
+            g_free(s);
+        }
+        n++;
+    }
+    if (cl) json_node_unref(cl);
+    if (aw) json_node_unref(aw);
+    return n;
+}
+
+static void context_menu(Dock *d, Item *it, double top) {
+    MenuItem m[64];
+    int n = 0;
+    Pick *k = g_new0(Pick, 1);
+    JsonNode *cl = hypr_json("j/clients");
+    guint i;
+    k->addrs = g_ptr_array_new_with_free_func(g_free);
+    if (it->kind == IT_TRASH) {
+        m[n++] = (MenuItem){ "Open", M_TRASH_OPEN, 0, NULL };
+        m[n++] = (MenuItem){ NULL, 0, MENU_SEP, NULL };
+        m[n++] = (MenuItem){ "Empty Trash", M_TRASH_EMPTY, 0, NULL };
+    } else if (it->kind == IT_GRID) {
+        m[n++] = (MenuItem){ "Open Applications", M_GRID, 0, NULL };
+    } else if (it->kind == IT_STACK) {
+        m[n++] = (MenuItem){ "Open \"Downloads\"", M_STACK_OPEN, 0, NULL };
+        m[n++] = (MenuItem){ NULL, 0, MENU_SEP, NULL };
+        m[n++] = (MenuItem){ "Remove from Dock", M_STACK_REMOVE, 0, NULL };
+    } else {
+        static char titles[24][96];
+        int w = 0;
+        k->id = g_strdup(it->id);
+        k->info = it->info ? g_object_ref(it->info) : NULL;
+        for (i = 0; cl && JSON_NODE_HOLDS_ARRAY(cl) && i < json_array_get_length(json_node_get_array(cl)) && w < 24; i++) {
+            JsonObject *c = json_array_get_object_element(json_node_get_array(cl), i);
+            const char *cls = json_object_get_string_member_with_default(c, "class", "");
+            if (!matches(it, cls)) continue;
+            if (!k->cls) k->cls = g_strdup(cls);
+            g_strlcpy(titles[w], json_object_get_string_member_with_default(c, "title", cls), sizeof titles[w]);
+            if (!*titles[w]) g_strlcpy(titles[w], it->name, sizeof titles[w]);
+            g_ptr_array_add(k->addrs, g_strdup(json_object_get_string_member_with_default(c, "address", "")));
+            m[n++] = (MenuItem){ titles[w], M_WIN + w, json_object_get_int_member_with_default(c, "focusHistoryID", 9) == 0 ? MENU_CHECK : 0, NULL };
+            w++;
+        }
+        if (w) m[n++] = (MenuItem){ NULL, 0, MENU_SEP, NULL };
+        if (it->info) {
+            k->actions = (char **)g_desktop_app_info_list_actions(it->info);
+            for (i = 0; k->actions && k->actions[i] && n < 50; i++) {
+                static char names[16][96];
+                char *nm = g_desktop_app_info_get_action_name(it->info, k->actions[i]);
+                if (i >= 16) break;
+                g_strlcpy(names[i], nm ? nm : k->actions[i], sizeof names[i]);
+                g_free(nm);
+                m[n++] = (MenuItem){ names[i], M_ACT + i, 0, NULL };
+            }
+            if (!k->actions || !k->actions[0]) m[n++] = (MenuItem){ w ? "New Window" : "Open", M_NEW, 0, NULL };
+            m[n++] = (MenuItem){ NULL, 0, MENU_SEP, NULL };
+            m[n++] = (MenuItem){ "Keep in Dock", M_KEEP, pinned(it->id) ? MENU_CHECK : 0, NULL };
+        }
+        if (w) {
+            m[n++] = (MenuItem){ NULL, 0, MENU_SEP, NULL };
+            m[n++] = (MenuItem){ w > 1 ? "Hide All Windows" : "Hide", M_HIDE, 0, NULL };
+            m[n++] = (MenuItem){ "Show All Windows", M_SHOWALL, 0, NULL };
+            m[n++] = (MenuItem){ "Quit", M_QUIT, 0, NULL };
+        }
+    }
+    if (cl) json_node_unref(cl);
+    menu_popup(d->mon, it->x + it->w / 2 - 85, top - 8, 1, m, n, picked, k, pick_free);
+}
+
 static gboolean press(GtkWidget *w, GdkEventButton *e, gpointer data) {
     Dock *d = data;
     Item *it;
@@ -393,12 +631,27 @@ static gboolean press(GtkWidget *w, GdkEventButton *e, gpointer data) {
     layout(d);
     if (e->type != GDK_BUTTON_PRESS || d->hov < 0) return TRUE;
     it = d->items->pdata[d->hov];
-    if (it->kind == IT_GRID) spot_toggle();
+    if (e->button == 3) {
+        GdkRectangle g;
+        gdk_monitor_get_geometry(d->mon, &g);
+        context_menu(d, it, g.height - MARGIN - PILL_H - ICON * (MAG - 1));
+        return TRUE;
+    }
+    if (e->button == 2 && it->kind == IT_APP && it->info) {     /* middle click: another window */
+        launch(it->info, NULL);
+        it->bounce = g_get_monotonic_time();
+        animate(d);
+        return TRUE;
+    }
+    if (it->kind == IT_GRID) spot_toggle("apps");
+    else if (it->kind == IT_STACK) {
+        GdkRectangle g;
+        gdk_monitor_get_geometry(d->mon, &g);
+        stack_toggle(d->mon, it->x + it->w / 2, g.height - MARGIN - PILL_H);
+    }
     else if (it->kind == IT_TRASH) run("nautilus trash:/// 2>/dev/null || xdg-open trash:///");
     else if (it->running && e->button == 1 && it->addr) {
-        char *s = g_strdup_printf("hl.dsp.focus({ window = 'address:%s' })", it->addr);
-        hypr_dispatch(s);
-        g_free(s);
+        if (!unhide(it)) focus_addr(it->addr);
     } else if (it->info) {
         GdkAppLaunchContext *ctx = gdk_display_get_app_launch_context(gdk_display_get_default());
         g_app_info_launch(G_APP_INFO(it->info), NULL, G_APP_LAUNCH_CONTEXT(ctx), NULL);
@@ -416,8 +669,21 @@ static void event_line(GObject *src, GAsyncResult *res, gpointer data) {
                            "fullscreen", "changefloatingmode", "activespecial", "configreloaded", NULL };
     int i;
     if (!line) return;
+    if (g_str_has_prefix(line, "activelayout>>")) input_event(line + 14);
+    if (g_str_has_prefix(line, "activewindow>>")) {     /* "activewindow>>class,title": that app's notifications are seen */
+        char *cls = g_strdup(line + 14), *comma = strchr(cls, ',');
+        if (comma) *comma = 0;
+        notify_app_seen(cls);
+        screentime_focus(cls);
+        g_free(cls);
+    }
     for (i = 0; want[i]; i++)
-        if (g_str_has_prefix(line, want[i])) { dock_refresh(); break; }
+        if (g_str_has_prefix(line, want[i])) {
+            dock_refresh();
+            wall_event();
+            if (i == 3 || i == 5 || i == 6) focus_event();   /* workspace, focus, full screen: quiet while full screen? */
+            break;
+        }
     g_free(line);
     g_data_input_stream_read_line_async(in, G_PRIORITY_DEFAULT, NULL, event_line, data);
 }
@@ -472,6 +738,13 @@ static void make_docks(void) {
         g_signal_connect(d->area, "enter-notify-event", G_CALLBACK(enter), d);
         g_signal_connect(d->area, "leave-notify-event", G_CALLBACK(leave), d);
         g_signal_connect(d->area, "button-press-event", G_CALLBACK(press), d);
+        {
+            static const GtkTargetEntry uri = { "text/uri-list", 0, 0 };
+            gtk_drag_dest_set(d->area, GTK_DEST_DEFAULT_DROP, &uri, 1, GDK_ACTION_COPY | GDK_ACTION_MOVE);
+            g_signal_connect(d->area, "drag-motion", G_CALLBACK(drag_motion), d);
+            g_signal_connect(d->area, "drag-leave", G_CALLBACK(drag_leave), d);
+            g_signal_connect(d->area, "drag-data-received", G_CALLBACK(drag_received), d);
+        }
         gtk_container_add(GTK_CONTAINER(d->win), d->area);
         gtk_widget_show_all(d->win);
         input_rect(d->win, 0, 0, 1, 1);

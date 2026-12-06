@@ -132,3 +132,28 @@ menu separator { min-height: 1px; margin: 4px 8px; background-color: rgba(255, 2
 #battery.charging.b80, #battery.plugged.b80 { background-image: url("icons/bat-80c.svg"); }
 #battery.charging.b90, #battery.plugged.b90 { background-image: url("icons/bat-90c.svg"); }
 #battery.charging.b100, #battery.plugged.b100 { background-image: url("icons/bat-100c.svg"); }
+
+/* screen recording: a stop button while glassd records */
+#custom-rec.rec {
+    background-image: url("icons/rec.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 12px 12px;
+    min-width: 8px;
+    padding: 0 5.5px;
+    margin: 1px 2px;
+    border-radius: 5px;
+    background-color: rgba(255, 69, 58, 0.55);
+}
+#custom-rec.rec:hover { background-color: rgba(255, 69, 58, 0.8); }
+#custom-bell.unread { background-image: url("icons/bell-dot.svg"); }
+#custom-bell.dnd { background-image: url("icons/moon.svg"); }
+
+/* input source: a small badge like macOS's, only shown with two or more layouts */
+#custom-input { font-size: 10.5px; font-weight: 700; padding: 0 5px; margin: 3px 3px; border-radius: 5px;
+                background-color: rgba(255, 255, 255, 0.16); }
+
+/* tray icons in line with the status icons; camera and microphone dots */
+#tray { margin: 1px 6.5px; }
+#tray > widget { padding: 0; }
+#custom-privacy { font-size: 9px; padding: 0 3px; margin: 1px 0; }

@@ -56,8 +56,11 @@ case "${1:-}" in
         ;;
     lock)
         running hyprlock && exit 0
+        # a video wallpaper stops decoding while the lock screen hides it
+        running glassd && glassd wall lock
         # Fall back to hyprlock's default config lookup if ours fails to load.
         hyprlock -c "$DIR/hyprlock/hyprlock.conf" || hyprlock
+        running glassd && glassd wall unlock
         ;;
     *)
         echo "usage: $0 start|stop|lock" >&2

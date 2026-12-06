@@ -145,7 +145,7 @@ static gboolean press(GtkWidget *w, GdkEventButton *e, gpointer u) {
 }
 
 static gboolean key(GtkWidget *w, GdkEventKey *e, gpointer u) { (void)u; if (e->keyval == GDK_KEY_Escape) { gtk_widget_destroy(w); return TRUE; } return FALSE; }
-static void closed(GtkWidget *w, gpointer u) { (void)w; (void)u; win = NULL; }
+static void closed(GtkWidget *w, gpointer u) { (void)w; (void)u; win = NULL; trim_later(); }
 
 void about_open(void) {
     GdkVisual *v = gdk_screen_get_rgba_visual(gdk_screen_get_default());
