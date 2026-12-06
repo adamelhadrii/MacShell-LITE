@@ -3,6 +3,8 @@
 A lightweight take on [MacShell](https://github.com/0-ss/MacShell) for Hyprland, without Quickshell.
 Waybar draws the menu bar. One small C program, `glassd`, does everything else.
 
+![MacShell-LITE: Now Playing widget with synced lyrics, About This Computer and the dock](assets/demo.gif)
+
 - Magnifying dock with smart hide, right-click menus, unread badges and a Downloads stack
 - Desktop widgets with an editor: clock, calendar, now playing with lyrics, weather, batteries, notes, picture
 - Spotlight: apps, files, actions, clipboard history, emoji, timers and web search
@@ -141,3 +143,7 @@ Missing compared with MacShell: wallpaper picker, minimise animation and desktop
 ## Credit
 
 The design, layout and Settings structure follow MacShell by Rickky (MIT). See `THIRD_PARTY.md`.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Third-party credits are in [THIRD_PARTY.md](THIRD_PARTY.md).
