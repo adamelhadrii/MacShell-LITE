@@ -519,10 +519,7 @@ static void picked(int id, gpointer data) {
         for (i = 0; i < k->addrs->len; i++) { focus_addr(k->addrs->pdata[i]); hy_close(); }
         break;
     case M_HIDE:                                 /* to the special "minimized" workspace */
-        for (i = 0; i < k->addrs->len; i++) {
-            focus_addr(k->addrs->pdata[i]);
-            hy_move_window("special:minimized", 0);
-        }
+        for (i = 0; i < k->addrs->len; i++) minfx_hide(k->addrs->pdata[i]);
         break;
     case M_SHOWALL: overview_toggle(k->cls ? k->cls : k->id); break;
     case M_TRASH_OPEN: run("nautilus trash:/// 2>/dev/null || xdg-open trash:///"); break;
@@ -536,6 +533,26 @@ static void picked(int id, gpointer data) {
     }
 }
 
+/* where the minimise animation lands: the centre of the app's icon, in the coordinates of its monitor */
+int dock_icon_target(const char *cls, GdkMonitor *mon, double *x, double *y) {
+    guint k, i;
+    GdkRectangle g;
+    for (k = 0; docks && k < docks->len; k++) {
+        Dock *d = docks->pdata[k];
+        if (d->mon != mon || !d->items) continue;
+        for (i = 0; i < d->items->len; i++) {
+            Item *it = d->items->pdata[i];
+            if (it->kind == IT_APP && matches(it, cls)) {
+                gdk_monitor_get_geometry(mon, &g);
+                *x = it->x + it->w / 2;
+                *y = g.height - MARGIN - PILL_H / 2;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 /* windows hidden from the menu wait on special:minimized; clicking the icon brings them all back */
 static int unhide(Item *it) {
     JsonNode *cl = hypr_json("j/clients"), *aw = hypr_json("j/activeworkspace");
@@ -547,10 +564,7 @@ static int unhide(Item *it) {
         JsonObject *w = json_object_get_object_member(c, "workspace");
         if (!matches(it, json_object_get_string_member_with_default(c, "class", "")) || !w ||
             g_strcmp0(json_object_get_string_member_with_default(w, "name", ""), "special:minimized")) continue;
-        {
-            focus_addr(json_object_get_string_member_with_default(c, "address", ""));
-            hy_move_window_id(ws, -1);
-        }
+        minfx_show(json_object_get_string_member_with_default(c, "address", ""), ws);
         n++;
     }
     if (cl) json_node_unref(cl);

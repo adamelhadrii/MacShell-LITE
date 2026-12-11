@@ -100,6 +100,17 @@ void menu_popup(GdkMonitor *mon, double x, double y, int up, const MenuItem *ite
 gboolean menu_is_open(void);
 void menu_popup_at_pointer(const MenuItem *items, int n, MenuDone cb, gpointer data, GDestroyNotify free_data);
 
+/* minfx.c: genie animation when a window goes to / comes back from the Dock */
+void minfx_hide(const char *addr);
+void minfx_show(const char *addr, gint64 ws);
+void minfx_command(const char *addr);
+int  dock_icon_target(const char *cls, GdkMonitor *mon, double *x, double *y);
+
+/* desk.c: icons of ~/Desktop */
+void desk_init(void);
+void desk_reload(void);
+void desk_command(const char *how);
+
 /* overview.c: Mission Control */
 void overview_toggle(const char *what);
 

@@ -368,6 +368,7 @@ static gboolean glass_prev_draw(GtkWidget *w, cairo_t *cr, gpointer u) {
 static void applied(const char *key) {
     if (g_str_has_prefix(key, "dock.")) dock_reload();
     else if (g_str_has_prefix(key, "widgets.")) widgets_reload();
+    else if (!strcmp(key, "desktop.icons")) desk_reload();
     else if (g_str_has_prefix(key, "bar.")) apply_bar();
     else if (!strcmp(key, "glass.liquid") || !strcmp(key, "glass.strength")) { apply_hypr(); dock_reload(); widgets_reload(); if (!strcmp(key, "glass.liquid")) refresh_in(30); }
     else if (g_str_has_prefix(key, "input.") || !strcmp(key, "glass.blur")) apply_hypr();
@@ -964,6 +965,7 @@ static void widgets_page(GtkWidget *page) {
     int i, s;
     c = card(page, NULL);
     line(c, NULL, "Show widgets on the desktop", NULL, sw("widgets.enabled", 1));
+    line(c, NULL, "Show desktop icons", "The files in your Desktop folder, down the right side", sw("desktop.icons", 0));
     line(c, NULL, "Edit Widgets", "Move, resize, remove and add widgets on the desktop itself", edit_widgets_button());
     row(c, "Widget size", slider(0.6, 1.5, 0.05, wo ? json_object_get_double_member_with_default(wo, "widgetScale", 1.0) : 1.0, &one, scale_slid, NULL));
 
@@ -1632,6 +1634,7 @@ static void build(const char *id, GtkWidget *page) {
         c = card(page, "Shell");
         line(c, NULL, "Dock", "Show the Dock at the bottom of the screen", sw("dock.enabled", 1));
         line(c, NULL, "Desktop widgets", "Clock, calendar, player and pictures", sw("widgets.enabled", 1));
+        line(c, NULL, "Desktop icons", "Files from your Desktop folder", sw("desktop.icons", 0));
         line(c, NULL, "Restart the shell", "Reloads the menu bar, Dock and widgets",
              button("Restart", "setsid -f ~/.config/macshell/hypr/shell.sh restart"));
         c = card(page, "Keyboard shortcuts");
@@ -1804,6 +1807,7 @@ static void build(const char *id, GtkWidget *page) {
         row(c, "Spacing", sl("dock.spacing", 0, 16, 1, 6));
         row(c, "Distance from the edge", sl("dock.margin", 0, 24, 1, 5));
         line(c, NULL, "Automatically hide", "When a window needs the space", sw("dock.autohide", 1));
+        line(c, NULL, "Minimise animation", "Windows fly into their Dock icon (Super + Alt + M, or Hide in the Dock menu)", sw("minimize.anim", 1));
         line(c, NULL, "Downloads stack", "Your newest downloads, next to the Trash", sw("dock.downloads", 1));
         {
             static const char *const v[] = { "none", "overview", "desktop", "nc", "cc", "spotlight", "apps", "lock", "screensaver", "sleep", NULL };

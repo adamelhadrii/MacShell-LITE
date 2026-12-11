@@ -9,7 +9,7 @@ set -euo pipefail
 
 SRC="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT="$HOME/.config/macshell"
-PARTS=(hypr waybar glassd hyprlock install.sh deps.sh verify-ram.sh)
+PARTS=(hypr waybar glassd hyprlock mshellpaper install.sh deps.sh verify-ram.sh)
 
 # shellcheck source=deps.sh
 source "$SRC/deps.sh"

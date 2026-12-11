@@ -5,7 +5,7 @@ CFLAGS += -Wall -Wextra -Wno-deprecated-declarations $(shell pkg-config --cflags
 LDLIBS = $(shell pkg-config --libs $(PKGS)) -lm
 PREFIX ?= $(HOME)/.local
 
-glassd: ext-idle-notify-v1-protocol.c ext-idle-notify-v1-client.h grab.c privacy.c screentime.c share.c quicklook.c input.c idle.c stack.c appmenu.c focus.c sound.c nightshift.c keys.c timer.c corners.c power.c nc.c shot.c menu.c overview.c wall.c weather.c switcher.c osd.c main.c draw.c config.c dock.c widgets.c media.c notify.c panels.c spotlight.c netmenu.c settings.c about.c common.h
+glassd: ext-idle-notify-v1-protocol.c ext-idle-notify-v1-client.h grab.c privacy.c screentime.c share.c quicklook.c input.c idle.c stack.c appmenu.c focus.c sound.c nightshift.c keys.c timer.c corners.c power.c nc.c shot.c menu.c overview.c minfx.c desk.c wall.c weather.c switcher.c osd.c main.c draw.c config.c dock.c widgets.c media.c notify.c panels.c spotlight.c netmenu.c settings.c about.c common.h
 	$(CC) $(CFLAGS) -I. $(filter %.c,$^) -o $@ $(LDLIBS)
 
 # Wayland's idle protocol, for Screen Time: generated from the system's wayland-protocols

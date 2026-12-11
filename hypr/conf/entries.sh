@@ -40,6 +40,8 @@ shell_entries() {
     key ""  Caps_Lock             nri ""                exec "$G caps"
     key "SUPER CTRL"  D          - "Show Desktop"                    exec "$G desktop"
     key "SUPER SHIFT" Escape     - "Shut down…"                      exec "$G power off"
+    key "SUPER ALT"   M          - "Minimise window"                 exec "$G minimize"
+    key "CTRL ALT"    W          - "Wallpaper picker"                exec "~/.local/bin/mshellpaper toggle"
     key SUPER         slash      - "Keyboard shortcuts"              exec "$G keys"
     key "SUPER SHIFT" C          - "Pick a color from the screen"    exec "$G color"
     key "SUPER SHIFT" T          - "Copy text from the screen"       exec "$G text"
@@ -58,7 +60,7 @@ shell_entries() {
               glassd-menu glassd-thumb glassd-shotbar glassd-stack glassd-keys glassd-wedit; do
         lrule "$ns" blur "ignore_alpha 0.05"
     done
-    for ns in glassd-menu glassd-dock glassd-osd glassd-switch glassd-spot glassd-stack glassd-overview; do
+    for ns in glassd-menu glassd-dock glassd-osd glassd-switch glassd-spot glassd-stack glassd-overview glassd-minfx glassd-desktop; do
         lrule "$ns" no_anim
     done
 }

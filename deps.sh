@@ -31,6 +31,11 @@ grim         |core |cmd:grim              |grim                |grim            
 slurp        |core |cmd:slurp             |slurp               |slurp                        |slurp                      |slurp                            |slurp
 wl-clipboard |core |cmd:wl-copy           |wl-clipboard        |wl-clipboard                 |wl-clipboard               |wl-clipboard                     |wl-clipboard
 wallpaper    |extra|cmd:awww/swww         |awww swww           |swww awww                    |swww awww                  |swww awww                        |swww awww
+quickshell   |extra|cmd:qs/quickshell     |quickshell          |quickshell                   |quickshell                 |quickshell                       |quickshell
+mpvpaper     |extra|cmd:mpvpaper          |mpvpaper            |mpvpaper                     |mpvpaper                   |mpvpaper                         |mpvpaper
+jq           |extra|cmd:jq                |jq                  |jq                           |jq                         |jq                               |jq
+imagemagick  |extra|cmd:magick/convert    |imagemagick         |ImageMagick                  |imagemagick                |ImageMagick                      |ImageMagick
+python       |extra|cmd:python3           |python              |python3                      |python3                    |python3                          |python3
 bluetooth    |extra|cmd:bluetoothctl      |bluez-utils         |bluez                        |bluez                      |bluez                            |bluez
 brightnessctl|extra|cmd:brightnessctl     |brightnessctl       |brightnessctl                |brightnessctl              |brightnessctl                    |brightnessctl
 kitty        |extra|cmd:kitty             |kitty               |kitty                        |kitty                      |kitty                            |kitty

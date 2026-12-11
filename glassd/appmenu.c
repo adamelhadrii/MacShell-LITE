@@ -38,8 +38,7 @@ static void each(int mine, Each fn, gpointer u) {
 
 static void hide_one(JsonObject *c, const char *addr, gpointer u) {
     (void)c; (void)u;
-    focus_addr(addr);
-    hy_move_window("special:minimized", 0);
+    minfx_hide(addr);
 }
 
 static void close_one(JsonObject *c, const char *addr, gpointer u) { (void)c; (void)u; focus_addr(addr); hy_close(); }
@@ -53,8 +52,7 @@ static void kill_one(JsonObject *c, const char *addr, gpointer u) {
 static void show_one(JsonObject *c, const char *addr, gpointer ws) {
     JsonObject *w = json_object_get_object_member(c, "workspace");
     if (!w || g_strcmp0(json_object_get_string_member_with_default(w, "name", ""), "special:minimized")) return;
-    focus_addr(addr);
-    hy_move_window_id(*(gint64 *)ws, -1);
+    minfx_show(addr, *(gint64 *)ws);
 }
 
 static void picked(int id, gpointer u) {

@@ -241,6 +241,12 @@ say "Linking configs"
 link "$ROOT/waybar"                 "$CFG/waybar"
 link "$ROOT/hyprlock/hyprlock.conf" "$CFG/hypr/hyprlock.conf"
 chmod +x "$ROOT/hypr/shell.sh" "$ROOT/verify-ram.sh"
+# MshellPaper, the wallpaper picker (Ctrl + Alt + W): a Quickshell config plus its launcher
+if [[ -d $ROOT/mshellpaper ]]; then
+    chmod +x "$ROOT/mshellpaper/mshellpaper" "$ROOT"/mshellpaper/scripts/*.sh "$ROOT"/mshellpaper/wall/*.py
+    link "$ROOT/mshellpaper" "$CFG/quickshell/MshellPaper"
+    link "$ROOT/mshellpaper/mshellpaper" "$HOME/.local/bin/mshellpaper"
+fi
 
 if [[ -z $(deps_missing build) ]]; then
     say "Building glassd"

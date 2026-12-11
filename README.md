@@ -14,6 +14,8 @@ Waybar draws the menu bar. One small C program, `glassd`, does everything else.
 - Wi-Fi and Bluetooth menus, sound output picker, battery alerts and Low Power Mode
 - Settings and About This Computer windows
 - Liquid glass using Hyprland's acrylic blur
+- MshellPaper wallpaper picker (Ctrl+Alt+W): pictures and video wallpapers, Discover downloads, rotation
+- Minimise animation (windows fly into their Dock icon) and desktop icons, both switchable in Settings
 
 See [What's new in v3](#whats-new-in-v3) for the full list.
 
@@ -59,7 +61,7 @@ accepts, so nothing is written that your Hyprland would reject. After a Hyprland
 
 Some extras need tools that not every distribution packages; without them that one feature stays off and
 `setup.sh` tells you which: wallpapers (awww or swww), clipboard history (cliphist), Night Shift (hyprsunset),
-colour picker (hyprpicker), Live Text (tesseract), screen recording (wf-recorder). The liquid-glass acrylic blur
+wallpaper picker (quickshell, jq, imagemagick; mpvpaper for video wallpapers), colour picker (hyprpicker), Live Text (tesseract), screen recording (wf-recorder). The liquid-glass acrylic blur
 needs the Lua config; on `hyprland.conf` it is Hyprland's regular blur.
 
 If MacShell is installed, its dock pins, widget layout, input settings, font and About details are reused.
@@ -81,6 +83,8 @@ Without it you start with an empty widget layout (add widgets in Settings > Widg
 | Super+Shift+C | Pick a colour from the screen |
 | Super+Shift+T | Copy text from the screen |
 | Super+Ctrl+D | Show Desktop |
+| Super+Alt+M | Minimise the window (bring it back from its Dock icon) |
+| Ctrl+Alt+W | Wallpaper picker (MshellPaper) |
 | Super+Shift+Escape | Shut down dialog |
 | Super+/ | Keyboard shortcuts cheat sheet |
 | Super+Shift+V | Float or tile the window (was Super+V) |
@@ -90,7 +94,20 @@ Without it you start with an empty widget layout (add widgets in Settings > Widg
 Use at your own risk. If something breaks on your setup, open an issue with your distribution and
 `Hyprland --version`.
 
-Missing compared with MacShell: wallpaper picker, minimise animation and desktop icons.
+Missing compared with MacShell: nothing on the original list; see the issues for what is left.
+
+## What's new in v3.3
+
+- **MshellPaper is part of MacShell-LITE.** Ctrl+Alt+W opens the full-screen wallpaper picker with transitions,
+  Discover (Wallhaven, Wikimedia videos, Bing daily), rotation, time of day and accent matching. It lives in
+  `mshellpaper/` and `install.sh` links it, so no separate install is needed. It starts only when you use it
+  or when a timed change is due. Video wallpapers need `mpvpaper`.
+- **Minimise animation.** Hide from the Dock menu, the menu bar's app menu or Super+Alt+M, and the window folds
+  into its Dock icon like macOS's genie; clicking the icon brings it back the same way. Settings > Dock >
+  Minimise animation turns it off (the window then just goes away, as before).
+- **Desktop icons.** The files in `~/Desktop` as a grid down the right side of the main screen: click to select,
+  double-click to open, right-click for Open, Copy Path and Move to Trash. Off by default; Settings > Widgets or
+  `glassd desktopicons on|off|toggle`.
 
 ## What's new in v3.2
 

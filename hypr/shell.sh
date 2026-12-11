@@ -35,6 +35,8 @@ case "${1:-}" in
             setsid -f "$DIR/hypr/shell.sh" supervise >>"$LOGS/glassd.log" 2>&1
         fi
         have waybar && ! running waybar && spawn waybar
+        # wallpaper picker: restores a video wallpaper and does "shuffle at login"
+        [ -x "$HOME/.local/bin/mshellpaper" ] && spawn mshellpaper login glassd
         ;;
     supervise)
         # restart glassd if it ever exits; give up only after 5 exits in quick succession

@@ -4,6 +4,7 @@
 
 https://github.com/0-ss/MacShell
 
+The wallpaper scripts in `mshellpaper/scripts/` (`macshell-setwall.sh`, `macshell-dynwall.sh`) come from MacShell.
 MacShell-LITE imitates MacShell's design and reuses some of its names, colours and layout values.
 
 ```

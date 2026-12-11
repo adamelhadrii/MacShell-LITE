@@ -63,6 +63,7 @@ rebind("SUPER + CTRL + D", glassd .. " desktop", "Show Desktop")
 rebind("SUPER + SHIFT + ESCAPE", glassd .. " power off", "Shut down…")
 
 -- Keyboard shortcuts cheat sheet
+rebind("SUPER + ALT + M", glassd .. " minimize", "Minimise window")
 rebind("SUPER + slash", glassd .. " keys", "Keyboard shortcuts")
 rebind("SUPER + SHIFT + C", glassd .. " color", "Pick a color from the screen")
 rebind("SUPER + SHIFT + T", glassd .. " text", "Copy text from the screen")

@@ -1,0 +1,48 @@
+#!/bin/sh
+# MshellPaper wallpaper picker.
+# Usage: mshellpaper [toggle|open|close|discover|next|shuffle|pause|tick|login]
+#        mshellpaper set <file> | opt <key> <value> | appearance <auto|light|dark|dynamic> | transition <name>
+cmd="${1:-toggle}"
+[ $# -gt 0 ] && shift
+ipc() { c="$1"; shift; qs -c "$c" ipc call wallpapers "$@" >/dev/null 2>&1; }
+studio="$HOME/.config/macshell/wallstudio.json"
+
+# Under MacShell-LITE glassd pauses videos and starts this host only when a timed change is due,
+# so the host (about 100 MB) does not have to stay running.
+if [ -z "$MSHELLPAPER_SCHEDULER" ] && pgrep -u "$(id -u)" -x glassd >/dev/null 2>&1; then
+    export MSHELLPAPER_SCHEDULER=glassd
+fi
+
+if [ "$cmd" = login ]; then
+    [ "$1" = glassd ] && export MSHELLPAPER_SCHEDULER=glassd
+    # awww restores pictures itself; videos need starting
+    setwall="$HOME/.config/macshell/mshellpaper/scripts/macshell-setwall.sh"
+    [ -x "$setwall" ] && "$setwall" --restore >/dev/null 2>&1
+    if [ "$MSHELLPAPER_SCHEDULER" = glassd ]; then
+        # only "shuffle at login" needs the host now; it shuffles once per session by itself, then quits
+        jq -e '.onLogin' "$studio" >/dev/null 2>&1 || exit 0
+        exec qs -c MshellPaper -n -d
+    fi
+    # other shells: timed changes need the host to stay running
+    jq -e '(.rotateMin // 0) > 0 or .timeAware or .onLogin' "$studio" >/dev/null 2>&1 \
+        || jq -e '.wallpaperAppearance == "dynamic" and (.wpPairLight // "") != ""' "$HOME/.config/macbar/settings.json" >/dev/null 2>&1 \
+        || exit 0
+    exec qs -c MshellPaper -n -d
+fi
+
+# MacShell has the picker built in; otherwise use a running host, else start one
+ipc MacShell "$cmd" "$@" && exit 0
+ipc MshellPaper "$cmd" "$@" && exit 0
+case "$cmd" in
+    close) exit 0 ;;                       # nothing open
+    toggle|open) mode=toggle ;;
+    discover)    mode=discover ;;
+    *)           mode= ;;
+esac
+MSHELLPAPER_OPEN="$mode" qs -c MshellPaper -n -d || exit 1
+[ -n "$mode" ] && exit 0
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    sleep 0.3
+    ipc MshellPaper "$cmd" "$@" && exit 0
+done
+exit 1

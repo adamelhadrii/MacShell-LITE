@@ -31,3 +31,6 @@ end
 
 -- Mission Control draws its own fade and flight; Hyprland's layer animation would fight it
 hl.layer_rule({ name = "glassd-overview", match = { namespace = "^glassd-overview$" }, no_anim = true })
+-- the minimise animation and the desktop icons are drawn by glassd itself
+hl.layer_rule({ name = "glassd-minfx", match = { namespace = "^glassd-minfx$" }, no_anim = true })
+hl.layer_rule({ name = "glassd-desktop", match = { namespace = "^glassd-desktop$" }, no_anim = true })

@@ -37,6 +37,7 @@ static int command_line(GApplication *app, GApplicationCommandLine *cl, gpointer
         notify_init();
         dock_init();
         widgets_init();
+        desk_init();
         spot_init();
         wall_init();
         power_init();
@@ -57,6 +58,8 @@ static int command_line(GApplication *app, GApplicationCommandLine *cl, gpointer
         else if (!strcmp(argv[1], "nc")) nc_toggle();
         else if (!strcmp(argv[1], "power")) power_command(argc > 2 ? argv[2] : NULL);
         else if (!strcmp(argv[1], "desktop")) desktop_toggle();
+        else if (!strcmp(argv[1], "desktopicons")) desk_command(argc > 2 ? argv[2] : NULL);
+        else if (!strcmp(argv[1], "minimize")) minfx_command(argc > 2 ? argv[2] : NULL);
         else if (!strcmp(argv[1], "timer")) timer_command(argc - 2, argv + 2);
         else if (!strcmp(argv[1], "idle")) idle_command(argc - 2, argv + 2);
         else if (!strcmp(argv[1], "keys")) keys_toggle();
