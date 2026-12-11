@@ -13,7 +13,8 @@ static const Pane panes[] = {
     { "bluetooth",     "Bluetooth",        "\xef\x8a\x94", "#3D9BFF", "#0A6CFF", 1, "devices pair headphones mouse keyboard" },
     { "network",       "Network",          "\xef\x82\xac", "#3D9BFF", "#0A6CFF", 1, "ethernet ip address connection" },
     { "general",       "General",          "\xef\x80\x93", "#8E8E93", "#636366", 2, "shell dock widgets restart shortcuts keys" },
-    { "appearance",    "Appearance",       "\xef\x81\x82", "#3A3A3C", "#1C1C1E", 2, "accent color liquid glass blur tint" },
+    { "appearance",    "Appearance",       "\xef\x81\x82", "#3A3A3C", "#1C1C1E", 2, "accent color highlight" },
+    { "glass",         "Liquid Glass",     "\xef\x81\x83", "#64D2FF", "#0A84FF", 2, "liquid glass refraction lens strength blur tint transparency transparent" },
     { "wallpaper",     "Wallpaper",        "\xef\x80\xbe", "#5AC8FA", "#007AFF", 2, "background picture mshellpaper" },
     { "displays",      "Displays",         "\xef\x86\x85", "#3D9BFF", "#0A6CFF", 2, "brightness night shift monitor resolution refresh scale" },
     { "battery",       "Battery",          "\xef\x83\xa7", "#4CD964", "#28A745", 2, "power charge health percentage" },
@@ -42,6 +43,7 @@ static const char *slide_key;
 
 static void show_pane(int i);
 static void refresh_in(guint ms);
+static GtkWidget *glass_prev;
 
 /* ---------------- style ---------------- */
 static void style(void) {
@@ -327,12 +329,48 @@ static GtkWidget *tile(const char *glyph, const char *c1, const char *c2, int si
     return a;
 }
 
+/* Liquid Glass preview: a colourful backdrop with a glass capsule and a small panel drawn by the shell's own glass() */
+static gboolean glass_prev_draw(GtkWidget *w, cairo_t *cr, gpointer u) {
+    double W = gtk_widget_get_allocated_width(w), H = gtk_widget_get_allocated_height(w);
+    static const char *const dots[] = { "#ff375f", "#ff9f0a", "#32d74b", "#0a84ff", "#bf5af2" };
+    cairo_pattern_t *g;
+    GdkRGBA c;
+    guint i;
+    (void)u;
+    rrect(cr, 0, 0, W, H, 10);
+    cairo_clip(cr);
+    g = cairo_pattern_create_linear(0, 0, W, H);
+    cairo_pattern_add_color_stop_rgb(g, 0.0, 0.16, 0.36, 0.78);
+    cairo_pattern_add_color_stop_rgb(g, 0.5, 0.55, 0.30, 0.70);
+    cairo_pattern_add_color_stop_rgb(g, 1.0, 0.95, 0.55, 0.35);
+    cairo_set_source(cr, g);
+    cairo_paint(cr);
+    cairo_pattern_destroy(g);
+    for (i = 0; i < 7; i++) {                          /* stripes, so the glass has something to sit on */
+        cairo_rectangle(cr, W * 0.08 + i * W * 0.13, 0, W * 0.045, H);
+        cairo_set_source_rgba(cr, 1, 1, 1, 0.13);
+        cairo_fill(cr);
+    }
+    glass(cr, W * 0.06, H * 0.20, W * 0.30, H * 0.60, 18, 0.27);
+    text(cr, "12:41", W * 0.21, H * 0.33, 26, 600, 1, 0, 1);
+    glass(cr, W * 0.42, H * 0.30, W * 0.52, H * 0.40, H * 0.20, 0.20);
+    for (i = 0; i < G_N_ELEMENTS(dots); i++) {
+        double d = H * 0.24, cx = W * 0.42 + W * 0.52 * (i + 0.5) / G_N_ELEMENTS(dots);
+        gdk_rgba_parse(&c, dots[i]);
+        rrect(cr, cx - d / 2, H * 0.5 - d / 2, d, d, d * 0.24);
+        cairo_set_source_rgb(cr, c.red, c.green, c.blue);
+        cairo_fill(cr);
+    }
+    return FALSE;
+}
+
 /* ---------------- what the controls do ---------------- */
 static void applied(const char *key) {
     if (g_str_has_prefix(key, "dock.")) dock_reload();
     else if (g_str_has_prefix(key, "widgets.")) widgets_reload();
     else if (g_str_has_prefix(key, "bar.")) apply_bar();
-    else if (g_str_has_prefix(key, "input.") || !strcmp(key, "glass.blur") || !strcmp(key, "glass.liquid")) apply_hypr();
+    else if (!strcmp(key, "glass.liquid") || !strcmp(key, "glass.strength")) { apply_hypr(); dock_reload(); widgets_reload(); if (!strcmp(key, "glass.liquid")) refresh_in(30); }
+    else if (g_str_has_prefix(key, "input.") || !strcmp(key, "glass.blur")) apply_hypr();
     else if (!strcmp(key, "glass.tint")) { dock_reload(); widgets_reload(); }
     else if (!strcmp(key, "accent")) { apply_css(); style(); apply_bar(); widgets_reload(); }
     else if (g_str_has_prefix(key, "corners.")) corners_reload();
@@ -394,13 +432,14 @@ static GtkWidget *choice(const Choice *c) {
     return b;
 }
 
-static void key_toggled(int on, gpointer key) { cfg_set_bool(key, on); applied(key); }
+static void key_toggled(int on, gpointer key) { cfg_set_bool(key, on); applied(key); if (glass_prev) gtk_widget_queue_draw(glass_prev); }
 static GtkWidget *sw(const char *key, int def) { return toggle(cfg_bool(key, def), key_toggled, (gpointer)key); }
 
 /* apply a slider once it has settled, not on every pixel */
 static gboolean slide_apply(gpointer u) { (void)u; slide_timer = 0; applied(slide_key); return G_SOURCE_REMOVE; }
 static void key_slid(double v, gpointer key) {
     cfg_set_num(key, v);
+    if (glass_prev && g_str_has_prefix(key, "glass.")) gtk_widget_queue_draw(glass_prev);
     if (slide_timer) { g_source_remove(slide_timer); if (slide_key != key) applied(slide_key); }
     slide_key = key;
     slide_timer = g_timeout_add(250, slide_apply, NULL);
@@ -1185,6 +1224,86 @@ static void wifi_list(GtkWidget *page) {
 
 static void bt_menu(GtkButton *b, gpointer u) { (void)b; (void)u; net_menu_toggle(1); }
 
+/* Rename = BlueZ's Device1.Alias, set over D-Bus (no argv/shell quoting for the new name); "" restores the device's own name */
+static void bt_alias_set(GObject *src, GAsyncResult *res, gpointer u) {
+    GError *err = NULL;
+    GVariant *r = g_dbus_connection_call_finish(G_DBUS_CONNECTION(src), res, &err);
+    (void)u;
+    if (r) g_variant_unref(r);
+    else { g_warning("bluetooth rename: %s", err->message); g_error_free(err); }
+    refresh_in(300);
+}
+static void bt_alias_objects(GObject *src, GAsyncResult *res, gpointer data) {
+    char **d = data;                    /* { mac, alias } */
+    GError *err = NULL;
+    GVariant *r = g_dbus_connection_call_finish(G_DBUS_CONNECTION(src), res, &err), *objs, *ifaces;
+    GVariantIter it;
+    const char *path, *found = NULL;
+    if (!r) { g_warning("bluetooth rename: %s", err->message); g_error_free(err); g_strfreev(d); refresh_in(30); return; }
+    objs = g_variant_get_child_value(r, 0);
+    g_variant_iter_init(&it, objs);
+    while (!found && g_variant_iter_next(&it, "{&o@a{sa{sv}}}", &path, &ifaces)) {
+        GVariant *dev = g_variant_lookup_value(ifaces, "org.bluez.Device1", G_VARIANT_TYPE("a{sv}"));
+        const char *addr;
+        if (dev && g_variant_lookup(dev, "Address", "&s", &addr) && !g_ascii_strcasecmp(addr, d[0])) found = path;
+        if (dev) g_variant_unref(dev);
+        g_variant_unref(ifaces);
+    }
+    if (found)
+        g_dbus_connection_call(G_DBUS_CONNECTION(src), "org.bluez", found, "org.freedesktop.DBus.Properties", "Set",
+                               g_variant_new("(ssv)", "org.bluez.Device1", "Alias", g_variant_new_string(d[1])),
+                               NULL, G_DBUS_CALL_FLAGS_NONE, 5000, NULL, bt_alias_set, NULL);
+    else refresh_in(30);
+    g_variant_unref(objs);
+    g_variant_unref(r);
+    g_strfreev(d);
+}
+static void bt_rename_save(GtkWidget *w, gpointer box) {
+    GtkWidget *e = g_object_get_data(G_OBJECT(box), "entry");
+    GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SYSTEM, NULL, NULL);
+    char **d = g_new0(char *, 3);
+    (void)w;
+    if (g_object_get_data(G_OBJECT(box), "saving")) return;     /* Enter, then focus-out: once is enough */
+    g_object_set_data(G_OBJECT(box), "saving", GINT_TO_POINTER(1));
+    d[0] = g_strdup(g_object_get_data(G_OBJECT(box), "mac"));
+    d[1] = g_strstrip(g_strdup(gtk_entry_get_text(GTK_ENTRY(e))));
+    if (g_utf8_strlen(d[1], -1) > 248) *g_utf8_offset_to_pointer(d[1], 248) = 0;   /* BlueZ's name limit */
+    if (!bus || !strcmp(d[1], g_object_get_data(G_OBJECT(box), "name"))) { g_strfreev(d); if (bus) g_object_unref(bus); refresh_in(30); return; }
+    g_dbus_connection_call(bus, "org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", NULL,
+                           G_VARIANT_TYPE("(a{oa{sa{sv}}})"), G_DBUS_CALL_FLAGS_NONE, 5000, NULL, bt_alias_objects, d);
+    g_object_unref(bus);
+}
+static gboolean bt_rename_key(GtkWidget *e, GdkEventKey *k, gpointer box) {
+    (void)e;
+    if (k->keyval != GDK_KEY_Escape) return FALSE;
+    g_object_set_data(G_OBJECT(box), "saving", GINT_TO_POINTER(1));   /* the redraw's focus-out must not save */
+    refresh_in(10);                     /* cancel: redraw the pane as it was */
+    return TRUE;
+}
+static gboolean bt_rename_left(GtkWidget *e, GdkEvent *ev, gpointer box) { (void)ev; bt_rename_save(e, box); return FALSE; }
+static void bt_rename(GtkButton *b, gpointer box) {
+    GtkWidget *e = gtk_entry_new(), *done = push("Done");
+    GList *kids = gtk_container_get_children(GTK_CONTAINER(box)), *k;
+    (void)b;
+    for (k = kids; k; k = k->next) gtk_widget_hide(k->data);
+    g_list_free(kids);
+    gtk_entry_set_text(GTK_ENTRY(e), g_object_get_data(G_OBJECT(box), "name"));
+    gtk_entry_set_placeholder_text(GTK_ENTRY(e), "Device name");
+    gtk_entry_set_width_chars(GTK_ENTRY(e), 18);
+    gtk_entry_set_max_length(GTK_ENTRY(e), 248);
+    g_object_set_data(G_OBJECT(box), "entry", e);
+    g_signal_connect(e, "activate", G_CALLBACK(bt_rename_save), box);
+    g_signal_connect(e, "focus-out-event", G_CALLBACK(bt_rename_left), box);
+    g_signal_connect(e, "key-press-event", G_CALLBACK(bt_rename_key), box);
+    g_signal_connect(done, "clicked", G_CALLBACK(bt_rename_save), box);
+    gtk_box_pack_start(GTK_BOX(box), e, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(box), done, FALSE, FALSE, 0);
+    gtk_widget_show(e);
+    gtk_widget_show(done);
+    gtk_widget_grab_focus(e);
+    gtk_editable_select_region(GTK_EDITABLE(e), 0, -1);
+}
+
 static void bt_list(GtkWidget *page) {
     char *out = run_out(BT_THERE " && timeout 2 bluetoothctl devices Paired | head -n 8 | while read -r _ mac name; do "
                         "c=$(timeout 1 bluetoothctl info \"$mac\" | awk '$1==\"Connected:\"{print $2; exit}'); printf '%s\\t%s\\t%s\\n' \"$mac\" \"$c\" \"$name\"; done");
@@ -1195,9 +1314,15 @@ static void bt_list(GtkWidget *page) {
         char **f = g_strsplit(l[i], "\t", 3), *cmd;
         if (g_strv_length(f) == 3 && strlen(f[0]) == 17 && strspn(f[0], "0123456789ABCDEFabcdef:") == 17) {
             int on = !strcmp(f[1], "yes");
+            GtkWidget *ctl = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6), *ren = push("Rename\xe2\x80\xa6");
+            g_object_set_data_full(G_OBJECT(ctl), "mac", g_strdup(f[0]), g_free);
+            g_object_set_data_full(G_OBJECT(ctl), "name", g_strdup(f[2]), g_free);
+            g_signal_connect(ren, "clicked", G_CALLBACK(bt_rename), ctl);
             cmd = g_strdup_printf("timeout 15 bluetoothctl %s %s", on ? "disconnect" : "connect", f[0]);
+            gtk_box_pack_start(GTK_BOX(ctl), ren, FALSE, FALSE, 0);
+            gtk_box_pack_start(GTK_BOX(ctl), action(on ? "Disconnect" : "Connect", cmd), FALSE, FALSE, 0);
             line(c, tile("\xef\x8a\x94", on ? "#3D9BFF" : "#6B6B70", on ? "#0A6CFF" : "#4A4A4F", 26), f[2],
-                 on ? "Connected" : "Not connected", action(on ? "Disconnect" : "Connect", cmd));
+                 on ? "Connected" : "Not connected", ctl);
             g_free(cmd);
             n++;
         }
@@ -1540,11 +1665,28 @@ static void build(const char *id, GtkWidget *page) {
         }
         c = card(page, NULL);
         line(c, NULL, "Accent color", "Highlights and selections", h);
-        c = card(page, "Liquid Glass");
-        line(c, NULL, "Refraction", "Bend what is behind the glass", sw("glass.liquid", 1));
+        c = card(page, NULL);
+        line(c, NULL, "Liquid Glass", "Glass look, strength, tint and blur", button("Open", "glassd settings glass"));
+    } else if (!strcmp(id, "glass")) {
+        GtkWidget *s;
+        int on = cfg_bool("glass.liquid", 1);
+        c = card(page, NULL);
+        glass_prev = canvas(-1, 130, G_CALLBACK(glass_prev_draw), NULL);
+        g_object_add_weak_pointer(G_OBJECT(glass_prev), (gpointer *)&glass_prev);
+        gtk_widget_set_margin_start(glass_prev, 10); gtk_widget_set_margin_end(glass_prev, 10);
+        gtk_widget_set_margin_top(glass_prev, 10); gtk_widget_set_margin_bottom(glass_prev, 10);
+        gtk_box_pack_start(GTK_BOX(c), glass_prev, FALSE, FALSE, 0);
+        c = card(page, NULL);
+        line(c, tile("\xef\x81\x83", "#64D2FF", "#0A84FF", 30), "Liquid Glass",
+             on ? "Lensed edges that catch the light, clear glass and refraction" : "Off: plain frosted, see-through glass", sw("glass.liquid", 1));
+        s = sl("glass.strength", 0.0, 1.0, 0.05, 0.6);
+        gtk_widget_set_sensitive(s, on);
+        line(c, NULL, "Strength", "How thick the glass looks and how much it bends", s);
+        c = card(page, "Transparency");
         row(c, "Tint of Dock and widgets", sl("glass.tint", 0.3, 2.0, 0.05, 1.0));
         row(c, "Menu bar tint", sl("bar.tint", 0.05, 0.7, 0.01, 0.22));
         row(c, "Blur radius", sl("glass.blur", 1, 10, 1, 6));
+        note(page, "Dock, widgets, menus and panels follow these settings right away. The lens that bends what is behind the glass is drawn by Hyprland and shows on full-size glass such as windows and the menu bar.");
     } else if (!strcmp(id, "wallpaper")) {
         JsonNode *ms = load_json(".config/macbar/settings.json"), *ws = load_json(".config/macshell/wallstudio.json");
         JsonObject *mo = ms && JSON_NODE_HOLDS_OBJECT(ms) ? json_node_get_object(ms) : NULL;

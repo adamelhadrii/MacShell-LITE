@@ -13,11 +13,95 @@ void rrect(cairo_t *cr, double x, double y, double w, double h, double r) {
     cairo_close_path(cr);
 }
 
-/* Liquid glass: nearly clear fill, a diagonal sheen, a soft inner glow that reads as thickness, and a rim
- * lit from the top left and again at the bottom right. Blur and edge refraction are the compositor's. */
+/* Liquid glass, glass.strength 0..1: a clear slab whose curved edge gathers light. The inner band is bright
+ * where light comes in (top left) and again where it leaves (bottom right), a dark hairline defines the edge,
+ * a specular rim and a glint sit on the lit corner, and the body stays nearly clear. Blur is the compositor's. */
+static void liquid(cairo_t *cr, double x, double y, double w, double h, double r, double tint, double s) {
+    cairo_pattern_t *p;
+    double band = MIN(MIN(w, h) / 2.0, 6 + 16 * s), d = MIN(w, h * 2.2);
+    int i, n;
+    if (r > MIN(w, h) / 2) r = MIN(w, h) / 2;
+    cairo_save(cr);
+    rrect(cr, x, y, w, h, r);
+    cairo_set_source_rgba(cr, 0.10, 0.14, 0.22, CLAMP(tint * 0.86 * cfg_num("glass.tint", 1.0) * (1 - 0.6 * s), 0.06, 0.92));
+    cairo_fill_preserve(cr);
+    cairo_clip(cr);
+
+    /* the body: brighter toward the top, a little light pooled at the bottom, clear in between */
+    p = cairo_pattern_create_linear(x, y, x, y + h);
+    cairo_pattern_add_color_stop_rgba(p, 0.00, 1, 1, 1, 0.05 + 0.12 * s);
+    cairo_pattern_add_color_stop_rgba(p, 0.45, 1, 1, 1, 0.0);
+    cairo_pattern_add_color_stop_rgba(p, 1.00, 1, 1, 1, 0.03 + 0.07 * s);
+    cairo_set_source(cr, p);
+    cairo_paint(cr);
+    cairo_pattern_destroy(p);
+
+    /* the lens: concentric rings that fade inward, lit along the diagonal and shadowed across it */
+    n = MAX(4, (int)band);
+    for (i = 0; i < n; i++) {
+        double t = (double)i / n, a = (0.10 + 0.30 * s) * (1 - t) * (1 - t) * (1 - t);
+        p = cairo_pattern_create_linear(x, y, x + d, y + d * h / MAX(w, 1) + h * 0.5);
+        cairo_pattern_add_color_stop_rgba(p, 0.00, 1, 1, 1, a);
+        cairo_pattern_add_color_stop_rgba(p, 0.30, 0.86, 0.93, 1, a * 0.55);
+        cairo_pattern_add_color_stop_rgba(p, 0.55, 0.70, 0.80, 0.95, a * 0.35);
+        cairo_pattern_add_color_stop_rgba(p, 0.80, 0.86, 0.93, 1, a * 0.60);
+        cairo_pattern_add_color_stop_rgba(p, 1.00, 1, 1, 1, a * 0.90);
+        rrect(cr, x + i, y + i, w - 2 * i, h - 2 * i, MAX(r - i, 0));
+        cairo_set_source(cr, p);
+        cairo_set_line_width(cr, 1.4);
+        cairo_stroke(cr);
+        cairo_pattern_destroy(p);
+    }
+
+    /* thickness: a soft shadow inside the lower edge */
+    p = cairo_pattern_create_linear(x, y + h - band, x, y + h);
+    cairo_pattern_add_color_stop_rgba(p, 0, 0, 0, 0, 0);
+    cairo_pattern_add_color_stop_rgba(p, 1, 0.02, 0.04, 0.10, 0.06 + 0.12 * s);
+    cairo_set_source(cr, p);
+    cairo_paint(cr);
+    cairo_pattern_destroy(p);
+
+    /* the glint: a streak along the top edge, strongest toward the lit corner */
+    p = cairo_pattern_create_linear(x, y, x + w, y);
+    cairo_pattern_add_color_stop_rgba(p, 0.00, 1, 1, 1, 0.16 + 0.34 * s);
+    cairo_pattern_add_color_stop_rgba(p, MIN(0.5, 120 / MAX(w, 1)), 1, 1, 1, 0.05 + 0.10 * s);
+    cairo_pattern_add_color_stop_rgba(p, 1.00, 1, 1, 1, 0.0);
+    {
+        cairo_pattern_t *m = cairo_pattern_create_linear(x, y, x, y + MIN(h * 0.45, band * 1.3));
+        cairo_pattern_add_color_stop_rgba(m, 0, 0, 0, 0, 1);
+        cairo_pattern_add_color_stop_rgba(m, 0.25, 0, 0, 0, 0.6);
+        cairo_pattern_add_color_stop_rgba(m, 1, 0, 0, 0, 0);
+        cairo_set_source(cr, p);
+        cairo_mask(cr, m);
+        cairo_pattern_destroy(m);
+    }
+    cairo_pattern_destroy(p);
+    cairo_restore(cr);
+
+    /* edge definition against bright backdrops, then the specular rim */
+    rrect(cr, x + 0.5, y + 0.5, w - 1, h - 1, MAX(r - 0.5, 0));
+    cairo_set_source_rgba(cr, 0.02, 0.04, 0.10, 0.10 + 0.16 * s);
+    cairo_set_line_width(cr, 1.0);
+    cairo_stroke(cr);
+    rrect(cr, x + 1.1, y + 1.1, w - 2.2, h - 2.2, MAX(r - 1.1, 0));
+    p = cairo_pattern_create_linear(x, y, x + d, y + d * h / MAX(w, 1) + h * 0.5);
+    cairo_pattern_add_color_stop_rgba(p, 0.00, 1, 1, 1, 0.65 + 0.35 * s);
+    cairo_pattern_add_color_stop_rgba(p, 0.20, 1, 1, 1, 0.30 + 0.20 * s);
+    cairo_pattern_add_color_stop_rgba(p, 0.45, 0.9, 0.95, 1, 0.06);
+    cairo_pattern_add_color_stop_rgba(p, 0.62, 0.9, 0.95, 1, 0.06);
+    cairo_pattern_add_color_stop_rgba(p, 0.85, 1, 1, 1, 0.28 + 0.22 * s);
+    cairo_pattern_add_color_stop_rgba(p, 1.00, 1, 1, 1, 0.55 + 0.35 * s);
+    cairo_set_source(cr, p);
+    cairo_set_line_width(cr, 1.0 + 0.6 * s);
+    cairo_stroke(cr);
+    cairo_pattern_destroy(p);
+}
+
+/* glass.liquid off: the plain frosted look, a tinted pane with a faint sheen and rim */
 void glass(cairo_t *cr, double x, double y, double w, double h, double r, double tint) {
     cairo_pattern_t *p;
     int i;
+    if (cfg_bool("glass.liquid", 1)) { liquid(cr, x, y, w, h, r, tint, CLAMP(cfg_num("glass.strength", 0.6), 0, 1)); return; }
     cairo_save(cr);
     rrect(cr, x, y, w, h, r);
     cairo_set_source_rgba(cr, 0.10, 0.15, 0.25, CLAMP(tint * 0.86 * cfg_num("glass.tint", 1.0), 0.07, 0.92));

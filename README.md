@@ -92,6 +92,16 @@ Use at your own risk. If something breaks on your setup, open an issue with your
 
 Missing compared with MacShell: wallpaper picker, minimise animation and desktop icons.
 
+## What's new in v3.2
+
+- **Liquid Glass pane** in Settings: strength, tint and blur sliders with a live preview. The glass is now a
+  proper lens: bright rim on the lit corner, dark hairline, glint and soft thickness shadow, and Hyprland's
+  acrylic blur (refraction, clarity, aberration) scales with the strength you pick. Dock, widgets and panels redraw instantly.
+- **Power mode picker**: the battery menu now switches Battery Saver, Balanced and High Performance
+  (power-profiles-daemon) with the active one ticked.
+- **Bluetooth rename**: Settings > Bluetooth has a Rename button on paired devices (sets the BlueZ alias, empty restores the original name).
+- Appearance pane links to Liquid Glass; Bluetooth/Settings small fixes.
+
 ## What's new in v3
 
 **Dock**

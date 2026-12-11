@@ -130,7 +130,18 @@ void apply_hypr(void) {
     GString *s = g_string_new("-- written by glassd Settings; loaded after glass.lua\n");
     g_ascii_formatd(sens, sizeof sens, "%.2f", cfg_num("input.sensitivity", 0));
     g_ascii_formatd(scroll, sizeof scroll, "%.2f", cfg_num("input.scroll", 1.0));
-    g_string_append_printf(s, "hl.config({ decoration = { blur = { size = %d, variant = %d } } })\n", (int)cfg_num("glass.blur", 6), cfg_bool("glass.liquid", 1) ? 8 : 0);
+    if (cfg_bool("glass.liquid", 1)) {                 /* acrylic lens, scaled by Liquid Glass strength */
+        double k = CLAMP(cfg_num("glass.strength", 0.6), 0, 1);
+        char cl[G_ASCII_DTOSTR_BUF_SIZE], ab[G_ASCII_DTOSTR_BUF_SIZE], vb[G_ASCII_DTOSTR_BUF_SIZE];
+        g_ascii_formatd(cl, sizeof cl, "%.3f", 0.04 + 0.22 * k);
+        g_ascii_formatd(ab, sizeof ab, "%.3f", 0.01 + 0.07 * k);
+        g_ascii_formatd(vb, sizeof vb, "%.3f", 0.30 + 0.45 * k);
+        g_string_append_printf(s,
+            "hl.config({ decoration = { blur = { size = %d, variant = 8, vibrancy = %s,\n"
+            "    acrylic = { refraction = %d, bulb = %d, clarity = %s, aberration = %s } } } })\n",
+            (int)cfg_num("glass.blur", 6), vb, (int)(8 + 40 * k), (int)(10 + 30 * k), cl, ab);
+    } else
+        g_string_append_printf(s, "hl.config({ decoration = { blur = { size = %d, variant = 0 } } })\n", (int)cfg_num("glass.blur", 6));
     g_string_append_printf(s,
         "hl.config({ input = { repeat_rate = %d, repeat_delay = %d, sensitivity = %s,\n"
         "    touchpad = { natural_scroll = %s, tap_to_click = %s, disable_while_typing = %s, scroll_factor = %s } } })\n",

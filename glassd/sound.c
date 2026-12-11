@@ -1,6 +1,6 @@
 /* Menu bar popups for sound and battery, laid out like macOS's.
  *   glassd sound    output volume, the output devices (click one to switch), and a volume for each app playing
- *   glassd battery  charge, time left, power source, Low Power Mode and the apps using the most energy
+ *   glassd battery  power mode picker: Battery Saver, Balanced, High Performance
  * Built when opened, destroyed when closed; pactl and UPower are asked once per opening. */
 #include "common.h"
 
@@ -238,64 +238,52 @@ static void sound_open(void) {
 
 /* ───────────── battery ───────────── */
 
-static void low_switched(GtkSwitch *s, gboolean on, gpointer u) { (void)s; (void)u; power_low_set(on); }
+/* only the power mode: power-profiles-daemon's three profiles, the active one ticked */
+static void profile_clicked(GtkListBox *l, GtkListBoxRow *row, gpointer u) {
+    const char *name = g_object_get_data(G_OBJECT(row), "profile");
+    char *cmd;
+    (void)l; (void)u;
+    if (!name) return;
+    cmd = g_strdup_printf("powerprofilesctl set %s", name);
+    run(cmd);
+    g_free(cmd);
+    sound_close();
+}
 
 static void battery_open(void) {
-    GtkWidget *v = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4), *h, *sw;
-    char *pct = run_out("cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1");
-    char *st = run_out("cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1");
-    char *left = run_out("upower -i /org/freedesktop/UPower/devices/DisplayDevice | sed -n 's/^ *time to \\(empty\\|full\\): *//p'");
-    char *top = run_out("ps -eo comm=,%cpu= --sort=-%cpu | awk '$2 > 2.0 && $1 !~ /^(ps|awk|sh|glassd)$/ && !seen[$1]++ {print $1}' | head -n 4");
-    char *title, **apps;
-    int i, charging = !strcmp(st, "Charging") || !strcmp(st, "Full") || !strcmp(st, "Not charging");
+    static const char *const prof[][3] = {
+        { "power-saver", "Battery Saver",    "\xef\x81\xac" },
+        { "balanced",    "Balanced",         "\xef\x89\x8e" },
+        { "performance", "High Performance", "\xef\x83\xa7" },
+    };
+    GtkWidget *v = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4), *list;
+    char *cur = run_out("powerprofilesctl get 2>/dev/null"), *have = run_out("powerprofilesctl list 2>/dev/null");
+    guint i;
     gtk_container_set_border_width(GTK_CONTAINER(v), 9);
-    title = g_strdup_printf("Battery  %s%%", *pct ? pct : "?");
-    h = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-    gtk_box_pack_start(GTK_BOX(h), label(title, "head"), TRUE, TRUE, 9);
-    gtk_box_pack_start(GTK_BOX(v), h, FALSE, FALSE, 3);
-    {
-        char *line = g_strdup_printf("Power Source: %s", charging ? "Power Adapter" : "Battery");
-        GtkWidget *l = label(line, "dim");
-        gtk_widget_set_margin_start(l, 9);
-        gtk_box_pack_start(GTK_BOX(v), l, FALSE, FALSE, 0);
-        g_free(line);
-        if (*left) {
-            line = g_strdup_printf(!strcmp(st, "Charging") ? "%s until full" : "%s remaining", left);
-            l = label(line, "dim");
-            gtk_widget_set_margin_start(l, 9);
-            gtk_box_pack_start(GTK_BOX(v), l, FALSE, FALSE, 0);
-            g_free(line);
-        }
+    list = gtk_list_box_new();
+    gtk_list_box_set_selection_mode(GTK_LIST_BOX(list), GTK_SELECTION_NONE);
+    g_signal_connect(list, "row-activated", G_CALLBACK(profile_clicked), NULL);
+    for (i = 0; i < G_N_ELEMENTS(prof); i++) {
+        char *tag = g_strdup_printf("%s:", prof[i][0]);
+        GtkWidget *row, *h, *ic, *tick;
+        if (*have && !strstr(have, tag)) { g_free(tag); continue; }   /* e.g. no performance profile on this machine */
+        g_free(tag);
+        row = gtk_list_box_row_new();
+        h = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+        ic = gtk_label_new(prof[i][2]);
+        tick = gtk_label_new(!strcmp(cur, prof[i][0]) ? "\xe2\x9c\x93" : "");
+        gtk_style_context_add_class(gtk_widget_get_style_context(ic), "dim");
+        gtk_widget_set_size_request(ic, 18, -1);
+        gtk_box_pack_start(GTK_BOX(h), ic, FALSE, FALSE, 0);
+        gtk_box_pack_start(GTK_BOX(h), label(prof[i][1], NULL), TRUE, TRUE, 0);
+        gtk_box_pack_end(GTK_BOX(h), tick, FALSE, FALSE, 0);
+        gtk_container_add(GTK_CONTAINER(row), h);
+        g_object_set_data(G_OBJECT(row), "profile", (gpointer)prof[i][0]);
+        gtk_container_add(GTK_CONTAINER(list), row);
     }
-    gtk_box_pack_start(GTK_BOX(v), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 2);
-    h = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-    gtk_box_pack_start(GTK_BOX(h), label("Low Power Mode", NULL), TRUE, TRUE, 9);
-    sw = gtk_switch_new();
-    gtk_switch_set_active(GTK_SWITCH(sw), power_low_get());
-    gtk_widget_set_valign(sw, GTK_ALIGN_CENTER);
-    gtk_widget_set_can_focus(sw, FALSE);
-    g_signal_connect(sw, "state-set", G_CALLBACK(low_switched), NULL);
-    gtk_box_pack_end(GTK_BOX(h), sw, FALSE, FALSE, 9);
-    gtk_box_pack_start(GTK_BOX(v), h, FALSE, FALSE, 3);
-    gtk_box_pack_start(GTK_BOX(v), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 2);
-    head(v, "Using Significant Energy");
-    apps = g_strsplit(top, "\n", -1);
-    for (i = 0; apps[i]; i++) {
-        GtkWidget *l;
-        if (!*apps[i]) continue;
-        l = label(apps[i], NULL);
-        gtk_widget_set_margin_start(l, 9);
-        gtk_box_pack_start(GTK_BOX(v), l, FALSE, FALSE, 1);
-    }
-    if (!*top) {
-        GtkWidget *l = label("No Apps Using Significant Energy", "dim");
-        gtk_widget_set_margin_start(l, 9);
-        gtk_box_pack_start(GTK_BOX(v), l, FALSE, FALSE, 1);
-    }
-    g_strfreev(apps);
-    footer(v, "Battery Settings\xe2\x80\xa6", "battery");
+    gtk_box_pack_start(GTK_BOX(v), list, FALSE, FALSE, 0);
     open_panel(v, 150);
-    g_free(title); g_free(pct); g_free(st); g_free(left); g_free(top);
+    g_free(cur); g_free(have);
 }
 
 void sound_toggle(const char *what) {
